@@ -66,7 +66,7 @@ export function MyReservationsPage(): React.JSX.Element {
     size: PAGE_SIZE,
     ...(statuses ? { statuses } : {}),
   });
-  const counts = useMyReservationCounts();
+  const counts = useMyReservationCounts(reservations.isSuccess);
 
   return (
     <Stack gap="md" py="md">

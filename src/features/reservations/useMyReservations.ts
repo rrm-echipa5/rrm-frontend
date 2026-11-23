@@ -31,10 +31,15 @@ export function useMyReservations(
   });
 }
 
-/** Numărul de rezervări din fiecare filtru („Toate”, „Active”, „Istoric”), pentru etichete. */
-export function useMyReservationCounts(): Partial<Record<ReservationTab, number>> {
+/**
+ * Numărul de rezervări din fiecare filtru („Toate”, „Active”, „Istoric”), pentru etichete. Se cere
+ * doar cu `enabled` (după ce lista s-a încărcat): dacă lista dă o eroare, numerele ar da aceeași
+ * eroare, deci nu se mai trimit încă trei cereri.
+ */
+export function useMyReservationCounts(enabled: boolean): Partial<Record<ReservationTab, number>> {
   const results = useQueries({
     queries: RESERVATION_TABS.map((tab) => ({
+      enabled,
       queryKey: [...RESERVATIONS_KEY, 'mine', 'count', tab.value],
       queryFn: () =>
         listMyReservations({
