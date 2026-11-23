@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { startMockServer } from '../../test/mockServer';
+import { mockServer, startMockServer } from '../../test/mockServer';
 import { renderWithProviders } from '../../test/render';
 import { MyReservationsPage } from './MyReservationsPage';
 
@@ -91,12 +91,20 @@ describe('MyReservationsPage', () => {
     expect(await screen.findByRole('radio', { name: 'Active (0)' })).toBeInTheDocument();
   });
 
-  it('arată mesajul serverului pentru un rol fără rezervări proprii', async () => {
+  it('arată mesajul serverului pentru un rol fără rezervări proprii, după o singură cerere', async () => {
     vi.stubEnv('VITE_MOCK_USER_ID', '4');
+    const requests: string[] = [];
+    const record = ({ request }: { request: Request }): void => {
+      requests.push(request.url);
+    };
+    mockServer.events.on('request:start', record);
     renderWithProviders(<MyReservationsPage />);
 
     expect(
       await screen.findByText('Doar studenții și cercetătorii au rezervări proprii.'),
     ).toBeInTheDocument();
+    mockServer.events.removeListener('request:start', record);
+    // Numerele din filtre nu se mai cer după ce lista a dat 403.
+    expect(requests.filter((url) => url.includes('/api/users/me/reservations'))).toHaveLength(1);
   });
 });
