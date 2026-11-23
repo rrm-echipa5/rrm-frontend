@@ -40,3 +40,12 @@ export function canEditResource(
   }
   return user.role === 'RESOURCE_ADMIN' && resource.administrator.id === user.id;
 }
+
+/**
+ * Dacă rolul are rezervări proprii (`GET /users/me/reservations`, `POST /reservations`): doar
+ * `STUDENT` și `RESEARCHER`, ca în cazul de utilizare 2.1. Administratorii aprobă și administrează,
+ * nu rezervă. Cu rolul necunoscut, legăturile rămân, iar serverul răspunde cu 403 unde nu e voie.
+ */
+export function canReserve(role: Role | null): boolean {
+  return role === null || role === 'STUDENT' || role === 'RESEARCHER';
+}
