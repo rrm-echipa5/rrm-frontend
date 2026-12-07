@@ -18,6 +18,8 @@ import { Link, useLocation, useParams } from 'react-router';
 
 import type { ResourceDetail } from '../../api/types';
 import { ResourceWeekCalendar } from '../reservations/ResourceWeekCalendar';
+import { canReserve } from '../users/permissions';
+import { useCurrentUser } from '../users/useCurrentUser';
 import { MaintenanceAlert } from './MaintenanceAlert';
 import { MyCertificationCard } from './MyCertificationCard';
 import { errorMessage } from './resourceFormSchema';
@@ -67,6 +69,8 @@ interface ResourceDetailViewProps {
 }
 
 function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps): React.JSX.Element {
+  // Doar studenții și cercetătorii cer rezervări; administratorii văd calendarul fără selecție.
+  const reserves = canReserve(useCurrentUser().data?.role ?? null);
   const status = STATUS_BADGES[resource.status];
   const requiredLevel = resource.usageRule.requiredCertificationLevel ?? null;
 
@@ -87,7 +91,7 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
             {status.label}
           </Badge>
         </Group>
-        <ReservationActions resource={resource} />
+        <ReservationActions resource={resource} reserves={reserves} />
       </Group>
       {resource.currentOrNextMaintenance && (
         <MaintenanceAlert block={resource.currentOrNextMaintenance} />
@@ -103,16 +107,25 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
           </Stack>
         </Grid.Col>
       </Grid>
-      <ResourceWeekCalendar resourceId={resource.id} selectable={resource.status !== 'FAULTY'} />
+      <ResourceWeekCalendar
+        resourceId={resource.id}
+        selectable={reserves && resource.status !== 'FAULTY'}
+      />
     </Stack>
   );
 }
 
 /**
- * „Vezi calendarul” duce la calendarul de sub fișă; formularul de rezervare vine în KAN-76, deci
- * până atunci „Solicită rezervare” este vizibil, dar inactiv.
+ * „Vezi calendarul” și „Solicită rezervare” duc la calendarul de sub fișă: cererea pornește de la
+ * intervalul ales acolo (cazul de utilizare 2.1). O resursă care nu e activă nu poate fi rezervată.
  */
-function ReservationActions({ resource }: { resource: ResourceDetail }): React.JSX.Element {
+function ReservationActions({
+  resource,
+  reserves,
+}: {
+  resource: ResourceDetail;
+  reserves: boolean;
+}): React.JSX.Element {
   const unavailable = resource.status !== 'ACTIVE';
   // `data-disabled` (nu `disabled`) păstrează tooltip-ul, care explică de ce butonul e inactiv.
   const inactive = {
@@ -124,7 +137,7 @@ function ReservationActions({ resource }: { resource: ResourceDetail }): React.J
   };
   const requestHint = unavailable
     ? `Resursa este ${STATUS_BADGES[resource.status].label.toLowerCase()} și nu poate fi rezervată.`
-    : 'Alege un interval în calendar; formularul de rezervare urmează (KAN-76).';
+    : 'Alege intervalul în calendar, apoi „Continuă cu cererea”.';
 
   return (
     <Group gap="sm">
@@ -136,11 +149,19 @@ function ReservationActions({ resource }: { resource: ResourceDetail }): React.J
       >
         Vezi calendarul
       </Button>
-      <Tooltip label={requestHint}>
-        <Button leftSection={<IconCalendarPlus size={16} />} {...inactive}>
-          Solicită rezervare
-        </Button>
-      </Tooltip>
+      {reserves && (
+        <Tooltip label={requestHint}>
+          {unavailable ? (
+            <Button leftSection={<IconCalendarPlus size={16} />} {...inactive}>
+              Solicită rezervare
+            </Button>
+          ) : (
+            <Button leftSection={<IconCalendarPlus size={16} />} component="a" href="#calendar">
+              Solicită rezervare
+            </Button>
+          )}
+        </Tooltip>
+      )}
     </Group>
   );
 }

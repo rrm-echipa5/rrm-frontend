@@ -71,8 +71,14 @@ function currentOrNextMaintenance(resource: SeedResource, now: Date): Maintenanc
   };
 }
 
-/** Starea resursei: blocarea în curs o trece în `MAINTENANCE`, ca endpoint-urile de mentenanță. */
+/**
+ * Starea resursei: starea salvată (de exemplu `FAULTY`), iar pentru o resursă activă blocarea în
+ * curs o trece în `MAINTENANCE`, ca endpoint-urile de mentenanță.
+ */
 function resourceStatus(resource: SeedResource, now: Date): ResourceStatus {
+  if ((resource.status ?? 'ACTIVE') !== 'ACTIVE') {
+    return resource.status ?? 'ACTIVE';
+  }
   return currentOrNextMaintenance(resource, now)?.status === 'ACTIVE' ? 'MAINTENANCE' : 'ACTIVE';
 }
 
@@ -122,9 +128,17 @@ function compareBy(sort: string): (a: ResourceSummary, b: ResourceSummary) => nu
   };
 }
 
-/** `GET /resources`: catalogul filtrat, sortat și paginat. */
-export function catalogPage(query: CatalogQuery, now: Date): ResourceSummaryPage {
+/**
+ * `GET /resources`: catalogul filtrat, sortat și paginat. `include` mai restrânge resursele (de
+ * exemplu, doar cele libere într-un interval, pentru `GET /resources/available`).
+ */
+export function catalogPage(
+  query: CatalogQuery,
+  now: Date,
+  include: (resource: SeedResource) => boolean = () => true,
+): ResourceSummaryPage {
   const items = allResources()
+    .filter(include)
     .map((resource) => ({ resource, summary: toSummary(resource, now) }))
     .filter(({ resource, summary }) => matches(summary, resource, query))
     .map(({ summary }) => summary)
