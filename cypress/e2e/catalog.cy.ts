@@ -24,7 +24,8 @@ describe('Catalogul, fișa resursei și calendarul', () => {
 
     cy.get('[aria-label="Caută resurse"]').type('microscop');
     cy.get('[data-cy="resource-card"]').should('have.length', 2);
-    cy.get('[aria-label="Categorie"]').click();
+    // Select-ul Mantine pune eticheta și pe input, și pe lista de opțiuni: dăm click pe input.
+    cy.get('input[aria-label="Categorie"]').click();
     cy.get('[role="option"]').contains('Echipamente hardware').click();
     cy.location('search').should('include', 'categoryId=1');
     cy.get('[data-cy="resource-card"]').should('have.length', 2);
@@ -36,7 +37,8 @@ describe('Catalogul, fișa resursei și calendarul', () => {
 
     // Cererea 1042 (joi, 10:00-12:00) ocupă intervalul, iar slotul nu se poate alege.
     cy.get('#calendar').scrollIntoView();
-    cy.contains('Rezervarea ta').should('exist');
+    // În calendar, nu în legenda de sub el, care are și ea textul „Rezervarea ta”.
+    cy.get('#calendar [class*="Event"]').contains('Rezervarea ta').should('exist');
     slot('12', '10:00', '10:30').should('have.attr', 'data-unavailable');
     slot('12', '10:00', '10:30').click({ force: true });
     cy.get('[data-cy="selection-summary"]').should('not.contain', 'Selecția ta:');
