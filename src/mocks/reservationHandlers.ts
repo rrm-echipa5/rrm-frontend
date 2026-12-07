@@ -93,20 +93,31 @@ function parseQuery(url: URL): MockResult<MyReservationsQuery> {
   return { ok: true, value: { statuses, from: from ?? null, to: to ?? null, page, size, sort } };
 }
 
-/** Motivul din corpul opțional al anulării; `undefined` dacă e prea lung sau nu e text. */
-async function cancelReason(request: Request): Promise<string | null | undefined> {
+/** Motivul din corpul opțional al anulării, sau mesajul de eroare pentru un corp nevalid. */
+type ParsedReason = { ok: true; reason: string | null } | { ok: false; message: string };
+
+/**
+ * Citește motivul din corpul opțional al anulării. Un corp care nu e JSON valid primește 400, ca
+ * în backend, nu o excepție în handler (pe care MSW ar transforma-o în 500).
+ */
+async function cancelReason(request: Request): Promise<ParsedReason> {
   const text = await request.text();
   if (text === '') {
-    return null;
+    return { ok: true, reason: null };
   }
-  const body: unknown = JSON.parse(text);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { ok: false, message: 'Corpul cererii nu este JSON valid.' };
+  }
   const reason = typeof body === 'object' && body !== null && 'reason' in body ? body.reason : null;
   if (reason === null || reason === undefined) {
-    return null;
+    return { ok: true, reason: null };
   }
   return typeof reason === 'string' && reason.trim().length <= REASON_MAX_LENGTH
-    ? reason
-    : undefined;
+    ? { ok: true, reason }
+    : { ok: false, message: 'Motivul are cel mult 500 de caractere.' };
 }
 
 /** Handlerele MSW pentru rezervările utilizatorului curent (KAN-77, KAN-78). */
@@ -121,12 +132,12 @@ export const reservationHandlers = [
   ),
 
   http.post('/api/reservations/:reservationId/cancel', async ({ request, params }) => {
-    const reason = await cancelReason(request);
-    if (reason === undefined) {
-      return respond(
-        invalid([{ field: 'reason', message: 'Motivul are cel mult 500 de caractere.' }]),
-      );
+    const parsed = await cancelReason(request);
+    if (!parsed.ok) {
+      return respond(invalid([{ field: 'reason', message: parsed.message }]));
     }
-    return respond(cancelReservation(Number(params['reservationId']), reason, catalogMoment()));
+    return respond(
+      cancelReservation(Number(params['reservationId']), parsed.reason, catalogMoment()),
+    );
   }),
 ];
