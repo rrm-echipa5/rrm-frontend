@@ -9,3 +9,6 @@ coverage/
 !.vscode/extensions.json
 .DS_Store
 npm-debug.log*
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/

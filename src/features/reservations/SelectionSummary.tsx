@@ -19,20 +19,20 @@ function describe(range: TimeRange): string {
 export function SelectionSummary({ selection, error }: SelectionSummaryProps): React.JSX.Element {
   if (error !== null) {
     return (
-      <Alert color="red" title="Intervalul nu poate fi ales">
+      <Alert color="red" title="Intervalul nu poate fi ales" data-cy="selection-summary">
         {error}
       </Alert>
     );
   }
   if (selection === null) {
     return (
-      <Text size="sm" c="dimmed">
+      <Text size="sm" c="dimmed" data-cy="selection-summary">
         Alege un interval liber: click pe un slot (durata minimă) sau trage peste mai multe sloturi.
       </Text>
     );
   }
   return (
-    <Group justify="space-between">
+    <Group justify="space-between" data-cy="selection-summary">
       <Text size="sm">
         Selecția ta: <strong>{describe(selection)}</strong>
       </Text>

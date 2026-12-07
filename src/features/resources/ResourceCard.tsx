@@ -23,6 +23,7 @@ export function ResourceCard({ resource, search }: ResourceCardProps): React.JSX
       component={Link}
       to={`/catalog/${String(resource.id)}`}
       state={{ catalogSearch: search }}
+      data-cy="resource-card"
     >
       <Card.Section>
         <Center h={120} bg="gray.1">
