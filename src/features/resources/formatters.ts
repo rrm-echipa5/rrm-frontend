@@ -49,6 +49,8 @@ const SHORT_DATE_FORMAT = new Intl.DateTimeFormat('ro-RO', {
   year: 'numeric',
 });
 
+const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
+
 /** Un moment cu ziua săptămânii, de forma „joi, 12 noiembrie, 14:00”. */
 export function formatWeekdayTime(value: string): string {
   return WEEKDAY_TIME_FORMAT.format(new Date(value)).replace(' la ', ', ');
@@ -73,8 +75,6 @@ export function formatTimeRange(start: string, end: string): string {
   const endText = sameDay ? TIME_FORMAT.format(new Date(end)) : formatWeekdayTime(end);
   return `${formatWeekdayTime(start)} – ${endText}`;
 }
-
-const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
 
 /** Mărimea unui fișier, de forma „2,4 MB”. */
 export function formatFileSize(bytes: number): string {

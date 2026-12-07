@@ -121,4 +121,14 @@ describe('handlerele mock pentru detaliile și anularea unei rezervări', () => 
     expect(forbidden).toBe(403);
     expect(tooLong).toBe(400);
   });
+
+  it('răspunde cu 400, nu cu 500, la un corp care nu e JSON valid', async () => {
+    const [status, body] = await json<Problem>('/api/reservations/1042/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"reason": ',
+    });
+    expect(status).toBe(400);
+    expect(body.code).toBe('VALIDATION_FAILED');
+  });
 });

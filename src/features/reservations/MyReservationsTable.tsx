@@ -29,7 +29,8 @@ export function MyReservationsTable({
         <Table.Td>{formatTimeRange(reservation.start, reservation.end)}</Table.Td>
         <Table.Td>{reservation.project.title}</Table.Td>
         <Table.Td>
-          <Badge color={badge.color} variant="light">
+          {/* `max-content`: celula nu mai taie „Anulată automat” la lățimea obișnuită a ferestrei. */}
+          <Badge color={badge.color} variant="light" miw="max-content">
             {badge.label}
           </Badge>
         </Table.Td>
