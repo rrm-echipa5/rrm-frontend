@@ -20,13 +20,14 @@ export function availableResources(
   if (Number.isNaN(span.start) || Number.isNaN(span.end) || span.end <= span.start) {
     return { ok: false, detail: 'Parametrii start și end lipsesc sau end nu este după start.' };
   }
-  // Filtrul de stare nu se aplică: decide intervalul (o resursă în mentenanță azi poate fi liberă
-  // săptămâna viitoare, iar mentenanța din interval o exclude oricum). Ocuparea e aceeași ca la
+  // KAN-69: doar resursele cu starea salvată `ACTIVE` (una `FAULTY` nu se poate rezerva în niciun
+  // interval). Filtrul de stare din catalog nu se aplică: starea calculată „în mentenanță azi” nu
+  // contează, fiindcă o mentenanță din interval exclude oricum resursa. Ocuparea e aceeași ca la
   // cererea de rezervare (occupancy.ts), deci o cerere nouă scoate resursa din rezultate.
   const page = catalogPage(
     { ...query, statuses: [] },
     now,
-    (resource) => !isOccupied(resource.id, span),
+    (resource) => (resource.status ?? 'ACTIVE') === 'ACTIVE' && !isOccupied(resource.id, span),
   );
   return { ok: true, page };
 }
