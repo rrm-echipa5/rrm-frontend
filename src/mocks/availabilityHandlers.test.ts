@@ -1,5 +1,6 @@
 import type { Problem, ResourceSummaryPage } from '../api/types';
 import { startMockServer } from '../test/mockServer';
+import { findResource } from './mockDb';
 
 startMockServer();
 
@@ -33,6 +34,23 @@ describe('handlerul mock pentru GET /resources/available', () => {
     // 20 nov., calibrarea SEM; categoria 1 (echipamente hardware) are doar SEM și TEM.
     const [, body] = await available(`${interval('20T10:00', '20T11:00')}&categoryId=1`);
     expect(body.content.map((resource) => resource.name)).toEqual(['Microscop electronic TEM']);
+  });
+
+  it('scoate resursele cu starea salvată diferită de ACTIVE (KAN-69)', async () => {
+    // Microscopul TEM e liber pe 12 nov., 10:00-12:00, dar devine defect.
+    const tem = findResource(9);
+    if (tem === undefined) {
+      throw new Error('Microscopul TEM lipsește din datele de test.');
+    }
+    tem.status = 'FAULTY';
+    try {
+      const [, body] = await available(interval('12T10:00', '12T12:00'));
+      expect(body.content.map((resource) => resource.name)).not.toContain(
+        'Microscop electronic TEM',
+      );
+    } finally {
+      delete tem.status;
+    }
   });
 
   it('cere un interval valid (400)', async () => {

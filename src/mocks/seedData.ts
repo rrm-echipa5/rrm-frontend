@@ -3,7 +3,7 @@
 // schimbe doar sursa datelor. Câmpurile pe care seed-ul le lasă pe valoarea implicită din baza de
 // date (`created_at`, `uploaded_at`) au aici momentul încărcării datelor de test.
 
-import type { ApprovalFlow, ResourceCategory, UserRef } from '../api/types';
+import type { ApprovalFlow, ResourceCategory, ResourceStatus, UserRef } from '../api/types';
 
 /** Enumerarea `Rol` din `rrm-api.yaml`. */
 export type Role = 'STUDENT' | 'RESEARCHER' | 'RESOURCE_ADMIN' | 'SYSTEM_ADMIN';
@@ -88,6 +88,11 @@ export interface SeedResource {
   specifications: Record<string, string>;
   tags: string[];
   approvalFlow: ApprovalFlow;
+  /**
+   * Starea salvată (`resources.status`); lipsește pentru `ACTIVE`. Mentenanța programată nu o
+   * schimbă aici: starea afișată o calculează `resourceStatus` din blocările de mentenanță.
+   */
+  status?: ResourceStatus;
   administratorId: number;
   checkInQrCode: string;
   rule: {
