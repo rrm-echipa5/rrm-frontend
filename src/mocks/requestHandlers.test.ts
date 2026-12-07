@@ -6,6 +6,7 @@ import type {
   ReservationSummaryPage,
 } from '../api/types';
 import { startMockServer } from '../test/mockServer';
+import { SEED_TEAM_MEMBERS } from './seedTeams';
 
 startMockServer();
 
@@ -62,11 +63,25 @@ describe('handlerele mock pentru cererea de rezervare', () => {
     expect(mine.content.map((item) => item.id)).toContain(1049);
   });
 
-  it('confirmă direct rezervarea unui cercetător', async () => {
+  it('confirmă direct rezervarea coordonatorului echipei proiectului', async () => {
     vi.stubEnv('VITE_MOCK_USER_ID', '2');
     const [response, created] = await post<Reservation>({});
     expect(response.status).toBe(201);
     expect(created.status).toBe('CONFIRMED');
+  });
+
+  it('cercetătorul care nu coordonează echipa proiectului trimite o cerere PENDING', async () => {
+    // În seed fiecare cercetător e coordonatorul echipelor lui: Andrei Rusu (2) intră aici și ca
+    // simplu membru în echipa 2, iar cererea e pentru proiectul ei.
+    SEED_TEAM_MEMBERS.push([2, 2]);
+    vi.stubEnv('VITE_MOCK_USER_ID', '2');
+    try {
+      const [response, created] = await post<Reservation>({ projectId: 3 });
+      expect(response.status).toBe(201);
+      expect(created.status).toBe('PENDING');
+    } finally {
+      SEED_TEAM_MEMBERS.pop();
+    }
   });
 
   it('propune sloturi alternative când intervalul e ocupat (409)', async () => {

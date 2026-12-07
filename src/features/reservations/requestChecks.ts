@@ -5,7 +5,7 @@
 import dayjs from 'dayjs';
 
 import type { Certification, ProjectBudget, UsageRuleSummary } from '../../api/types';
-import { formatMinutes } from '../resources/formatters';
+import { formatDate, formatMinutes } from '../resources/formatters';
 import type { TimeRange } from './calendarSelection';
 
 /** O verificare: `ok` este `null` cât timp nu se poate face (de exemplu, fără proiect ales). */
@@ -33,25 +33,43 @@ function formatHours(hours: number): string {
   return `${hours.toLocaleString('ro-RO', { maximumFractionDigits: 2 })} h`;
 }
 
-function certificationCheck({ resourceId, rule, certifications }: RequestCheckInput): RequestCheck {
+/** Dacă certificarea mai e valabilă la momentul dat (expiră la sfârșitul zilei `expiresAt`). */
+function validAt(cert: Certification, moment: string): boolean {
+  return (
+    (cert.expiresAt ?? null) === null || !dayjs(moment).isAfter(dayjs(`${cert.expiresAt}T23:59:59`))
+  );
+}
+
+function certificationCheck({
+  resourceId,
+  rule,
+  certifications,
+  range,
+}: RequestCheckInput): RequestCheck {
   const required = rule.requiredCertificationLevel ?? null;
   if (required === null) {
     return { key: 'certification', ok: true, label: 'Resursa nu cere certificare' };
   }
-  const valid = certifications.some(
+  const active = certifications.filter(
     (cert) => cert.resource.id === resourceId && cert.status === 'ACTIVE' && cert.level >= required,
   );
-  return valid
-    ? {
-        key: 'certification',
-        ok: true,
-        label: `Certificare pentru această resursă: validă (nivel ${String(required)} cerut)`,
-      }
-    : {
-        key: 'certification',
-        ok: false,
-        label: `Nu ai certificarea de nivel ${String(required)} cerută de resursă`,
-      };
+  if (active.some((cert) => validAt(cert, range.end))) {
+    return {
+      key: 'certification',
+      ok: true,
+      label: `Certificare pentru această resursă: validă (nivel ${String(required)} cerut)`,
+    };
+  }
+  // Serverul verifică certificarea pe tot intervalul (KAN-73, `CERTIFICATION_MISSING`).
+  const expiring = active.find((cert) => typeof cert.expiresAt === 'string');
+  return {
+    key: 'certification',
+    ok: false,
+    label:
+      typeof expiring?.expiresAt === 'string'
+        ? `Certificarea ta expiră pe ${formatDate(expiring.expiresAt)}, înainte de sfârșitul rezervării`
+        : `Nu ai certificarea de nivel ${String(required)} cerută de resursă`,
+  };
 }
 
 function durationCheck({ rule, range }: RequestCheckInput): RequestCheck {

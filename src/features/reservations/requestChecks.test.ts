@@ -55,6 +55,18 @@ describe('requestChecks', () => {
     }
   });
 
+  it('cer certificarea valabilă până la sfârșitul intervalului, nu doar azi', () => {
+    const input = { resourceId: 7, rule: RULE, range: range('14:00', '15:00'), project: null };
+    const sameDay = { ...CERT, expiresAt: '2026-11-12' };
+    const before = { ...CERT, expiresAt: '2026-11-11' };
+
+    expect(requestChecks({ ...input, certifications: [sameDay] })[0]?.ok).toBe(true);
+    expect(requestChecks({ ...input, certifications: [before] })[0]).toMatchObject({
+      ok: false,
+      label: 'Certificarea ta expiră pe 11 noiembrie 2026, înainte de sfârșitul rezervării',
+    });
+  });
+
   it('verifică durata și bugetul, iar fără proiect bugetul rămâne de verificat', () => {
     const base = { resourceId: 7, rule: RULE, certifications: [CERT] };
     const tooShort = requestChecks({ ...base, range: range('14:00', '14:15'), project: PROJECT });
