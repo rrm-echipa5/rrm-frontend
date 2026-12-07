@@ -1,5 +1,7 @@
 import { Alert, Center, Loader, Modal } from '@mantine/core';
 
+import { canEditResource } from '../users/permissions';
+import { useCurrentUser } from '../users/useCurrentUser';
 import { ResourceForm } from './ResourceForm';
 import { errorMessage } from './resourceFormSchema';
 import { useResourceDetail } from './useResources';
@@ -18,6 +20,7 @@ export function ResourceFormModal({
   onClose,
 }: ResourceFormModalProps): React.JSX.Element {
   const detail = useResourceDetail(opened ? resourceId : null);
+  const currentUser = useCurrentUser().data;
   const isEdit = resourceId !== null;
 
   const renderBody = (): React.JSX.Element => {
@@ -32,6 +35,14 @@ export function ResourceFormModal({
         <Center py="xl">
           <Loader />
         </Center>
+      );
+    }
+    if (!canEditResource(currentUser, detail.data)) {
+      return (
+        <Alert color="yellow" title="Nu poți modifica această resursă">
+          Fișa o pot modifica doar administratorul resursei ({detail.data.administrator.name}) și
+          administratorii de sistem.
+        </Alert>
       );
     }
     return <ResourceForm key={detail.data.updatedAt} resource={detail.data} onDone={onClose} />;

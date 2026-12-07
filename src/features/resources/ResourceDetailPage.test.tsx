@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 
 import { startMockServer } from '../../test/mockServer';
@@ -91,6 +91,7 @@ describe('ResourceDetailPage', () => {
 
   it('în timpul calibrării, resursa apare în mentenanță și nu poate fi rezervată', async () => {
     vi.setSystemTime(new Date('2026-11-20T10:00:00+02:00'));
+    vi.stubEnv('VITE_MOCK_USER_ID', '3');
     renderDetail(7);
 
     await screen.findByRole('heading', { name: 'Microscop electronic SEM' });
@@ -100,6 +101,17 @@ describe('ResourceDetailPage', () => {
       'aria-disabled',
       'true',
     );
+  });
+
+  it('nu arată cererea de rezervare unui administrator, care nu are rezervări proprii', async () => {
+    // Utilizatorul implicit al mock-ului: Mihai Ionescu, administrator de resurse.
+    renderDetail(7);
+
+    await screen.findByRole('heading', { name: 'Microscop electronic SEM' });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Solicită rezervare' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: 'Vezi calendarul' })).toBeInTheDocument();
   });
 
   it('afișează eroarea din API pentru o resursă care nu există', async () => {
