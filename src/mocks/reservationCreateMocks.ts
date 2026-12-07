@@ -14,7 +14,7 @@ import { fail, type MockResult, toReservation } from './reservationMocks';
 import { resourceDetail } from './resourceMocks';
 import type { SeedResource } from './seedData';
 import { certificationStatus, SEED_CERTIFICATIONS } from './seedRecords';
-import { SEED_PROJECTS, teamsOf } from './seedTeams';
+import { SEED_PROJECTS, SEED_TEAMS, teamsOf } from './seedTeams';
 
 interface Failure {
   ok: false;
@@ -88,7 +88,12 @@ function checkUserAndBudget(
 ): Failure | null {
   const user = currentUser();
   const required = resource.rule.requiredCertificationLevel;
-  const level = certificationLevel(resource.id, user.id, now);
+  // Certificarea trebuie să fie valabilă pe tot intervalul, deci și la sfârșitul lui.
+  const level = certificationLevel(
+    resource.id,
+    user.id,
+    new Date(Math.max(span.end, now.getTime())),
+  );
   if (required !== null && (level === null || level < required)) {
     const has = level === null ? 'nu ai o certificare validă' : `ai nivelul ${String(level)}`;
     return rule(
@@ -109,6 +114,16 @@ function checkUserAndBudget(
     );
   }
   return null;
+}
+
+/**
+ * Dacă utilizatorul coordonează echipa proiectului. KAN-73: cererea unui student este `PENDING`,
+ * iar rezervarea directă a unui coordonator sau cererea pentru o resursă `AUTO` este `CONFIRMED`.
+ * Un cercetător care nu coordonează echipa proiectului trimite tot o cerere `PENDING`.
+ */
+function coordinates(userId: number, projectId: number): boolean {
+  const project = SEED_PROJECTS.find((candidate) => candidate.id === projectId);
+  return SEED_TEAMS.some((team) => team.id === project?.teamId && team.coordinatorId === userId);
 }
 
 /** `POST /reservations` pentru o cerere deja validată ca formă (vezi handler-ul). */
@@ -135,8 +150,8 @@ export function createReservation(
   if (failure !== null) {
     return failure;
   }
-  // Studentul trimite o cerere; cercetătorul rezervă direct, ca și resursele cu auto-aprobare.
-  const needsApproval = user.role === 'STUDENT' && resource.approvalFlow !== 'AUTO';
+  const needsApproval =
+    resource.approvalFlow !== 'AUTO' && !coordinates(user.id, request.projectId);
   const created = insertReservation((id) => ({
     id,
     resourceId: resource.id,
