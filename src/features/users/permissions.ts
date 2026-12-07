@@ -1,7 +1,7 @@
 // Ce acțiuni arată interfața pentru fiecare rol, după secțiunile „Roluri” din rrm-api.yaml.
 // Serverul verifică oricum fiecare cerere; aici doar nu arătăm butoane care ar primi 403.
 
-import type { Role } from '../../api/types';
+import type { CurrentUser, ResourceDetail, Role } from '../../api/types';
 
 /** Acțiunile din pagina „Resurse” permise rolului curent. */
 export interface ResourcePermissions {
@@ -23,4 +23,20 @@ export function resourcePermissions(role: Role | null): ResourcePermissions {
   }
   const admin = role === 'RESOURCE_ADMIN' || role === 'SYSTEM_ADMIN';
   return { canCreate: admin, canEdit: admin, canDelete: role === 'SYSTEM_ADMIN' };
+}
+
+/**
+ * Dacă utilizatorul poate salva fișa resursei (`PUT /resources/{id}`): administratorul ei sau
+ * `SYSTEM_ADMIN`. `ResourceSummary` nu are administratorul, deci în listă „Modifică” apare pentru
+ * orice `RESOURCE_ADMIN`; verificarea pe resursă se face după ce fișa s-a încărcat. Cu utilizatorul
+ * necunoscut (fără `GET /users/me`), formularul rămâne, iar serverul decide.
+ */
+export function canEditResource(
+  user: CurrentUser | undefined,
+  resource: Pick<ResourceDetail, 'administrator'>,
+): boolean {
+  if (user === undefined || user.role === 'SYSTEM_ADMIN') {
+    return true;
+  }
+  return user.role === 'RESOURCE_ADMIN' && resource.administrator.id === user.id;
 }

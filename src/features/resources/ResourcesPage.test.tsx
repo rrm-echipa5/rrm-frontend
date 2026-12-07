@@ -221,6 +221,25 @@ describe('ResourcesPage', () => {
       });
     });
 
+    it('administratorul de resurse nu primește formularul pentru resursa altcuiva', async () => {
+      const user = userEvent.setup();
+      mockApi([
+        ...CATALOG_ROUTES,
+        asRole('RESOURCE_ADMIN'),
+        ['GET', '/api/resources/7', () => jsonResponse(SEM)],
+      ]);
+      renderWithProviders(<ResourcesPage />);
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Modifică Microscop electronic SEM' }),
+      );
+
+      expect(await screen.findByText('Nu poți modifica această resursă')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Salvează modificările' }),
+      ).not.toBeInTheDocument();
+    });
+
     it('administratorul de sistem vede și butonul de ștergere', async () => {
       mockApi([...CATALOG_ROUTES, asRole('SYSTEM_ADMIN')]);
       renderWithProviders(<ResourcesPage />);
