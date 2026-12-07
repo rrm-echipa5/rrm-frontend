@@ -1,4 +1,9 @@
-import { resourcePermissions } from './permissions';
+import type { CurrentUser } from '../../api/types';
+import { canEditResource, resourcePermissions } from './permissions';
+
+function user(id: number, role: CurrentUser['role']): CurrentUser {
+  return { id, name: 'Test', email: 'test@usv.ro', role, twoFactorEnabled: false, teams: [] };
+}
 
 describe('resourcePermissions', () => {
   it('urmează rolurile din rrm-api.yaml pentru adăugare, modificare și ștergere', () => {
@@ -18,5 +23,23 @@ describe('resourcePermissions', () => {
 
   it('cu rolul necunoscut lasă butoanele, iar serverul decide (403)', () => {
     expect(resourcePermissions(null)).toEqual({ canCreate: true, canEdit: true, canDelete: true });
+  });
+});
+
+describe('canEditResource', () => {
+  const sem = { administrator: { id: 4, name: 'Mihai Ionescu' } };
+
+  it('administratorul de resurse modifică doar resursele pe care le administrează', () => {
+    expect(canEditResource(user(4, 'RESOURCE_ADMIN'), sem)).toBe(true);
+    expect(canEditResource(user(7, 'RESOURCE_ADMIN'), sem)).toBe(false);
+  });
+
+  it('administratorul de sistem modifică orice resursă, iar ceilalți niciuna', () => {
+    expect(canEditResource(user(1, 'SYSTEM_ADMIN'), sem)).toBe(true);
+    expect(canEditResource(user(4, 'RESEARCHER'), sem)).toBe(false);
+  });
+
+  it('cu utilizatorul necunoscut lasă formularul, iar serverul decide (403)', () => {
+    expect(canEditResource(undefined, sem)).toBe(true);
   });
 });
