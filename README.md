@@ -33,7 +33,7 @@ npm run build   # build-ul de producție în dist/
 npm run dev
 ```
 
-Aplicația se deschide pe `http://localhost:5173`. Vite trimite cererile `/api` la backend-ul local (`http://localhost:8080`); altă adresă se poate da cu variabila `RRM_API_TARGET` (de exemplu `RRM_API_TARGET=http://localhost:8081 npm run dev`). Utilizatorul în numele căruia se fac cererile se alege în backend, cu `RRM_DEMO_USER_ID` din `.env`-ul lui (până la autentificare, KAN-64).
+Aplicația se deschide pe `http://localhost:5173`. Vite trimite cererile `/api` la backend-ul local (`http://localhost:8080`); altă adresă se poate da cu variabila `RRM_API_TARGET` (de exemplu `RRM_API_TARGET=http://localhost:8081 npm run dev`). Toate paginile cer autentificare (`/login`), cu conturile din `rrm-backend/db/seed.sql`: parola tuturor este `Test-RRM-2026!`; Elena, Andrei și Ana au și verificarea în 2 pași (codul din aplicația de autentificare, cu secretul din seed). Token-urile stau în `sessionStorage`, deci sesiunea se închide odată cu browserul.
 
 Pagina de start arată dacă backend-ul și baza de date răspund.
 
@@ -43,7 +43,7 @@ Pagina de start arată dacă backend-ul și baza de date răspund.
 npm run dev:mock
 ```
 
-Cererile `/api` primesc răspunsuri din `src/mocks` (MSW), cu datele din `rrm-backend/db/seed.sql`, formatul din `rrm-api.yaml` și drepturile din backend. Cererile fără răspuns mock ajung în continuare la backend. Modificările (resurse adăugate, rezervări anulate) se păstrează doar până la reîncărcarea paginii.
+Cererile `/api` primesc răspunsuri din `src/mocks` (MSW), cu datele din `rrm-backend/db/seed.sql`, formatul din `rrm-api.yaml` și drepturile din backend. Autentificarea merge cu aceleași conturi și parola `Test-RRM-2026!`; pentru verificarea în 2 pași mock-ul acceptă orice cod de 6 cifre în afară de `000000`, care arată eroarea. Cererile fără răspuns mock ajung în continuare la backend. Modificările (resurse adăugate, rezervări anulate) se păstrează doar până la reîncărcarea paginii.
 
 Setările modului mock sunt în `.env.mock`. Pentru valori doar pe mașina ta, creezi `.env.mock.local` (nu intră în Git) și scrii acolo doar ce schimbi:
 
@@ -53,21 +53,22 @@ VITE_MOCK_USER_ID=3
 VITE_MOCK_NOW=2026-11-20T10:00:00+02:00
 ```
 
-| Variabilă           | Ce face                                                                                                                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_MOCK_USER_ID` | Utilizatorul curent, ca `RRM_DEMO_USER_ID` din backend: 4 = Mihai Ionescu (administrator de resurse, implicit), 3 = Ana Popescu (studentă), 2 = Andrei Rusu (coordonator), 1 = Elena Marin (administratoare de sistem) |
-| `VITE_MOCK_NOW`     | Momentul „acum” al datelor mock; cu 20-21 noiembrie 2026, Microscopul SEM apare în calibrare                                                                                                                           |
+| Variabilă           | Ce face                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_MOCK_USER_ID` | Utilizatorul cererilor fără token (testele componentelor; în aplicație contează contul autentificat): 4 = Mihai Ionescu (implicit), 3 = Ana Popescu, 2 = Andrei Rusu, 1 = Elena Marin |
+| `VITE_MOCK_NOW`     | Momentul „acum” al datelor mock; cu 20-21 noiembrie 2026, Microscopul SEM apare în calibrare                                                                                          |
 
 După ce schimbi un fișier `.env`, repornești `npm run dev:mock`.
 
 ## Pagini
 
-| Pagină          | Ce face                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`             | Pagina de start, cu starea backend-ului și a bazei de date (`GET /api/health`)                                                                                                                                                                                                                                                                                                                                                     |
-| `/catalog`      | Catalogul resurselor ca în prototip: carduri cu starea colorată și certificarea cerută, filtre combinate pe text, categorie, stare și tag-uri (`GET /api/resources`)                                                                                                                                                                                                                                                               |
-| `/catalog/{id}` | Fișa resursei: specificații, reguli de utilizare, fluxul de aprobare, certificarea utilizatorului, manuale, mentenanța programată (`GET /api/resources/{id}`, `GET /api/users/me/certifications`), plus calendarul săptămânal cu intervalele ocupate, în așteptare, în mentenanță și rezervările proprii, cu alegerea unui interval liber prin click sau prin tragere, după regulile resursei (`GET /api/resources/{id}/calendar`) |
-| `/resources`    | Administrarea resurselor: căutare, filtru pe categorie, paginare, adăugare, modificare și ștergere (`/api/resources`)                                                                                                                                                                                                                                                                                                              |
+| Pagină                 | Ce face                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login`, `/login/2fa` | Autentificarea cu e-mail și parolă, apoi codul de 6 cifre pentru conturile cu verificarea în 2 pași; după autentificare se deschide pagina cerută înainte (`POST /api/auth/login`, `POST /api/auth/2fa/verify`)                                                                                                                                                                                                                    |
+| `/`                    | Pagina de start, cu starea backend-ului și a bazei de date (`GET /api/health`)                                                                                                                                                                                                                                                                                                                                                     |
+| `/catalog`             | Catalogul resurselor ca în prototip: carduri cu starea colorată și certificarea cerută, filtre combinate pe text, categorie, stare și tag-uri (`GET /api/resources`)                                                                                                                                                                                                                                                               |
+| `/catalog/{id}`        | Fișa resursei: specificații, reguli de utilizare, fluxul de aprobare, certificarea utilizatorului, manuale, mentenanța programată (`GET /api/resources/{id}`, `GET /api/users/me/certifications`), plus calendarul săptămânal cu intervalele ocupate, în așteptare, în mentenanță și rezervările proprii, cu alegerea unui interval liber prin click sau prin tragere, după regulile resursei (`GET /api/resources/{id}/calendar`) |
+| `/resources`           | Doar pentru administratorii de resurse și de sistem (ceilalți văd „Acces refuzat”). Administrarea resurselor: căutare, filtru pe categorie, paginare, adăugare, modificare și ștergere (`/api/resources`)                                                                                                                                                                                                                          |
 
 Cu `npm run dev`, datele vin din backend-ul local; cu `npm run dev:mock`, din stratul mock. Testele automate (Vitest) simulează API-ul fie cu `fetch` simulat, fie cu aceleași handlere MSW ca stratul mock.
 
