@@ -137,6 +137,24 @@ describe('UsersPage', () => {
     });
   });
 
+  it('arată în formular explicația 422 când rolul nu se poate schimba', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<UsersPage />);
+
+    await user.click(within(await row('Andrei Rusu')).getByLabelText('Modifică Andrei Rusu'));
+    const dialog = await screen.findByRole('dialog');
+    const role = dialog.querySelector<HTMLElement>('[data-cy="user-role"]');
+    if (role === null) {
+      throw new Error('Câmpul Rol lipsește.');
+    }
+    await user.click(role);
+    await user.click(await screen.findByRole('option', { name: 'Student' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvează modificările' }));
+
+    expect(await within(dialog).findByText(/coordonează o echipă/)).toBeInTheDocument();
+    expect(within(await row('Andrei Rusu')).getByText('Cercetător')).toBeInTheDocument();
+  });
+
   it('dezactivează un cont după confirmare', async () => {
     const user = userEvent.setup();
     renderWithProviders(<UsersPage />);
