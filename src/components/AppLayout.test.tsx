@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { type RenderResult, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -19,8 +19,8 @@ function signInAs(userId: number): void {
   });
 }
 
-function renderLayout(): void {
-  renderWithProviders(
+function renderLayout(): RenderResult {
+  return renderWithProviders(
     <Routes>
       <Route path="/" element={<AppLayout />} />
       <Route path="/login" element={<p>Pagina de login</p>} />
@@ -53,6 +53,24 @@ describe('AppLayout', () => {
     expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+  });
+
+  it('doar administratorul de sistem vede „Utilizatori” și „Setări”', async () => {
+    signInAs(1);
+    const first = renderLayout();
+
+    expect(await screen.findByRole('link', { name: 'Utilizatori' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
+    expect(screen.getByRole('link', { name: 'Setări' })).toHaveAttribute('href', '/admin/settings');
+    first.unmount();
+
+    signInAs(4);
+    renderLayout();
+    expect(await screen.findByText('Mihai Ionescu · Administrator resursă')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Utilizatori' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Setări' })).not.toBeInTheDocument();
   });
 
   it('cercetătorul vede „Rezervările mele”, fără „Resurse”', async () => {

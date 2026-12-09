@@ -10,3 +10,6 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 /** Rolurile care administrează catalogul de resurse (pagina „Resurse”). */
 export const RESOURCE_MANAGER_ROLES: readonly Role[] = ['RESOURCE_ADMIN', 'SYSTEM_ADMIN'];
+
+/** Rolurile care administrează conturile și setările globale. */
+export const SYSTEM_ADMIN_ROLES: readonly Role[] = ['SYSTEM_ADMIN'];

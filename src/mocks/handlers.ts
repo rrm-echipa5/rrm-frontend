@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 import type { Problem, ResourceDetail, ResourceWriteRequest } from '../api/types';
+import { adminHandlers } from './adminHandlers';
 import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
@@ -109,6 +110,8 @@ export const handlers = [
   http.get('/api/health', () => HttpResponse.json({ status: 'ok', database: 'ok' })),
 
   http.get('/api/users/me', () => HttpResponse.json(currentUserProfile())),
+
+  ...adminHandlers,
 
   http.get('/api/resource-categories', () => HttpResponse.json(SEED_CATEGORIES)),
 
