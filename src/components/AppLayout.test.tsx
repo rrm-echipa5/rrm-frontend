@@ -1,29 +1,104 @@
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { Route, Routes } from 'react-router';
 
-import { startMockServer } from '../test/mockServer';
+import { getSession, resetSessionForTests, saveSession } from '../features/auth/session';
+import { mockServer, startMockServer } from '../test/mockServer';
 import { renderWithProviders } from '../test/render';
 import { AppLayout } from './AppLayout';
 
 startMockServer();
 
+function signInAs(userId: number): void {
+  saveSession({
+    accessToken: `mock-access-${String(userId)}`,
+    tokenType: 'Bearer',
+    expiresIn: 900,
+    refreshToken: `mock-refresh-${String(userId)}`,
+  });
+}
+
+function renderLayout(): void {
+  renderWithProviders(
+    <Routes>
+      <Route path="/" element={<AppLayout />} />
+      <Route path="/login" element={<p>Pagina de login</p>} />
+    </Routes>,
+  );
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+  resetSessionForTests();
+});
+
 describe('AppLayout', () => {
-  it('arată „Rezervările mele” unui student', async () => {
-    vi.stubEnv('VITE_MOCK_USER_ID', '3');
-    renderWithProviders(<AppLayout />);
+  it('arată „Rezervările mele” unui student, fără „Resurse”', async () => {
+    signInAs(3);
+    renderLayout();
 
     expect(await screen.findByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
   });
 
   it.each([
-    ['1', 'administratorului de sistem'],
-    ['4', 'administratorului de resurse'],
-  ])('ascunde „Rezervările mele” pentru utilizatorul %s (%s)', async (userId) => {
-    vi.stubEnv('VITE_MOCK_USER_ID', userId);
-    renderWithProviders(<AppLayout />);
+    [1, 'Elena Marin · Administrator de sistem'],
+    [4, 'Mihai Ionescu · Administrator resursă'],
+  ])('administratorul %s vede „Resurse”, nu „Rezervările mele”', async (userId, label) => {
+    signInAs(userId);
+    renderLayout();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+  });
+
+  it('cercetătorul vede „Rezervările mele”, fără „Resurse”', async () => {
+    signInAs(2);
+    renderLayout();
+
+    expect(await screen.findByText('Andrei Rusu · Cercetător')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
+  });
+
+  it('arată utilizatorul curent cu rolul lui', async () => {
+    signInAs(5);
+    renderLayout();
+
+    expect(await screen.findByText('Ioana Dumitru · Student')).toBeInTheDocument();
+  });
+
+  it('„Ieșire” închide sesiunea pe server și local, apoi deschide login-ul', async () => {
+    let authorization: string | null = null;
+    mockServer.use(
+      http.post('/api/auth/logout', ({ request }) => {
+        authorization = request.headers.get('Authorization');
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    signInAs(4);
+    renderLayout();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ieșire' }));
+
+    expect(await screen.findByText('Pagina de login')).toBeInTheDocument();
+    expect(authorization).toBe('Bearer mock-access-4');
+    expect(getSession()).toBeNull();
+  });
+
+  it('închide sesiunea local chiar dacă serverul nu răspunde', async () => {
+    mockServer.use(http.post('/api/auth/logout', () => HttpResponse.error()));
+    signInAs(4);
+    renderLayout();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ieșire' }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+      expect(getSession()).toBeNull();
     });
-    expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
+    expect(await screen.findByText('Pagina de login')).toBeInTheDocument();
   });
 });

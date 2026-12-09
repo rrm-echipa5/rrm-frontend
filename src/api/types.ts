@@ -75,6 +75,38 @@ export interface CurrentUser {
   teams: TeamRef[];
 }
 
+/** Corpul `POST /auth/login` (`LoginRequest`). */
+export interface LoginRequest {
+  email: string;
+  password: string;
+  deviceToken?: string;
+}
+
+/** Token-urile sesiunii (`AuthTokens`). */
+export interface AuthTokens {
+  accessToken: string;
+  tokenType: 'Bearer';
+  /** Durata token-ului de acces, în secunde. */
+  expiresIn: number;
+  refreshToken: string;
+  /** Doar după verificarea în 2 pași cu `rememberDevice: true`. */
+  deviceToken?: string;
+}
+
+/** Răspunsul `POST /auth/login` (`LoginResult`). */
+export interface LoginResult {
+  status: 'AUTHENTICATED' | 'TWO_FACTOR_REQUIRED';
+  tokens?: AuthTokens;
+  challengeId?: string;
+}
+
+/** Corpul `POST /auth/2fa/verify` (`TwoFactorVerifyRequest`). */
+export interface TwoFactorVerifyRequest {
+  challengeId: string;
+  code: string;
+  rememberDevice?: boolean;
+}
+
 /** Referința la o resursă (`ResourceRef`). */
 export interface ResourceRef {
   id: number;

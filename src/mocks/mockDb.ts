@@ -8,13 +8,20 @@ import {
 } from './seedData';
 import { SEED_RESERVATIONS, type SeedReservation } from './seedReservations';
 
+let requestUserId: number | null = null;
+
+/** Utilizatorul din token-ul cererii curente (`null` = cerere fără token); vezi `authMocks.ts`. */
+export function setRequestUser(userId: number | null): void {
+  requestUserId = userId;
+}
+
 /**
- * Utilizatorul în numele căruia răspunde mock-ul, ca `RRM_DEMO_USER_ID` din backend până la
- * autentificare (KAN-64). Implicit, ca în backend, Mihai Ionescu (4, `RESOURCE_ADMIN`); cu
- * `VITE_MOCK_USER_ID=3` se vede catalogul ca Ana Popescu (student).
+ * Utilizatorul în numele căruia răspunde mock-ul: cel din token-ul cererii (după autentificare,
+ * KAN-68). Cererile fără token, din testele componentelor, folosesc `VITE_MOCK_USER_ID`: implicit
+ * Mihai Ionescu (4, `RESOURCE_ADMIN`); cu `VITE_MOCK_USER_ID=3`, Ana Popescu (student).
  */
 export function currentUser(): SeedUser {
-  const id = Number(import.meta.env.VITE_MOCK_USER_ID ?? 4);
+  const id = requestUserId ?? Number(import.meta.env.VITE_MOCK_USER_ID ?? 4);
   const user = findUser(id);
   if (user === undefined) {
     throw new Error(`VITE_MOCK_USER_ID=${String(id)} nu există în datele de test (1-7).`);
@@ -48,6 +55,7 @@ let reservations: SeedReservation[] = [];
 
 /** Readuce resursele și rezervările la datele de test (la pornire și între teste). */
 export function resetMockDb(): void {
+  requestUserId = null;
   resources = structuredClone(SEED_RESOURCES);
   timestamps = new Map();
   reservations = structuredClone(SEED_RESERVATIONS);
