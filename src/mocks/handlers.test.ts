@@ -180,3 +180,85 @@ describe('handlerele mock pentru server și utilizatorul curent', () => {
     expect(user.teams[0]?.coordinator).toMatchObject({ id: 2, name: 'Andrei Rusu' });
   });
 });
+
+describe('handlerele mock pentru autentificare', () => {
+  async function post(path: string, body: unknown, token?: string): Promise<Response> {
+    return fetch(path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('autentifică direct utilizatorul fără 2FA', async () => {
+    const response = await post('/api/auth/login', {
+      email: 'Mihai.Ionescu@usv.ro',
+      password: 'Test-RRM-2026!',
+    });
+
+    expect(await response.json()).toMatchObject({
+      status: 'AUTHENTICATED',
+      tokens: { accessToken: 'mock-access-4', tokenType: 'Bearer' },
+    });
+  });
+
+  it('cere codul pentru utilizatorul cu 2FA', async () => {
+    const response = await post('/api/auth/login', {
+      email: 'ana.popescu@student.usv.ro',
+      password: 'Test-RRM-2026!',
+    });
+
+    expect(await response.json()).toEqual({
+      status: 'TWO_FACTOR_REQUIRED',
+      challengeId: 'mock-challenge-3',
+    });
+  });
+
+  it.each([
+    ['parolă greșită', 'mihai.ionescu@usv.ro', 'parola-gresita'],
+    ['e-mail necunoscut', 'nimeni@usv.ro', 'Test-RRM-2026!'],
+  ])('refuză autentificarea (%s) cu același mesaj', async (_case, email, password) => {
+    const response = await post('/api/auth/login', { email, password });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: 'INVALID_CREDENTIALS' });
+  });
+
+  it('verifică codul 2FA', async () => {
+    const ok = await post('/api/auth/2fa/verify', {
+      challengeId: 'mock-challenge-3',
+      code: '123456',
+    });
+    const wrong = await post('/api/auth/2fa/verify', {
+      challengeId: 'mock-challenge-3',
+      code: '000000',
+    });
+
+    expect(await ok.json()).toMatchObject({ accessToken: 'mock-access-3' });
+    expect(wrong.status).toBe(400);
+  });
+
+  it('răspunde la /users/me în numele utilizatorului din token', async () => {
+    const response = await fetch('/api/users/me', {
+      headers: { Authorization: 'Bearer mock-access-5' },
+    });
+
+    expect(await response.json()).toMatchObject({ id: 5, role: 'STUDENT' });
+  });
+
+  it('reînnoiește token-urile și închide sesiunea la logout', async () => {
+    const refreshed = await post('/api/auth/refresh', { refreshToken: 'mock-refresh-6' });
+    const invalid = await post('/api/auth/refresh', { refreshToken: 'alt-token' });
+    const logout = await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer mock-access-6' },
+    });
+
+    expect(await refreshed.json()).toMatchObject({ accessToken: 'mock-access-6' });
+    expect(invalid.status).toBe(401);
+    expect(logout.status).toBe(204);
+  });
+});

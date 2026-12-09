@@ -1,24 +1,57 @@
-import { AppShell, Container, Group, Text, Title } from '@mantine/core';
-import { NavLink, Outlet } from 'react-router';
+import { AppShell, Button, Container, Group, Text, Title } from '@mantine/core';
+import { IconLogout } from '@tabler/icons-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 
+import { logout } from '../features/auth/authApi';
+import { clearSession } from '../features/auth/session';
 import { canReserve } from '../features/users/permissions';
+import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
 
-/** Legăturile din meniu; `reservations` le marchează pe cele doar pentru cine are rezervări proprii. */
-const NAV_LINKS = [
-  { to: '/', label: 'Acasă' },
-  { to: '/catalog', label: 'Catalog resurse' },
-  { to: '/reservations', label: 'Rezervările mele', reservations: true },
-  { to: '/resources', label: 'Resurse' },
+type LinkAudience = 'all' | 'reservations' | 'resourceManagers';
+
+/** Legăturile din meniu și cui îi sunt afișate. */
+const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
+  { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
+  { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
+  {
+    to: '/reservations',
+    label: 'Rezervările mele',
+    audience: 'reservations',
+    cy: 'nav-reservations',
+  },
+  { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
 ];
 
 /**
- * Cadrul comun al paginilor: antetul cu numele aplicației și meniul. „Rezervările mele” apare doar
- * pentru studenți și cercetători; administratorii nu au rezervări proprii.
+ * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
+ * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
+ * nu au rezervări proprii), iar „Resurse” doar pentru administratorii catalogului.
  */
 export function AppLayout(): React.JSX.Element {
-  const reserves = canReserve(useCurrentUser().data?.role ?? null);
-  const links = NAV_LINKS.filter((link) => reserves || link.reservations !== true);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const user = useCurrentUser().data;
+  const role = user?.role ?? null;
+  const links = NAV_LINKS.filter(
+    (link) =>
+      link.audience === 'all' ||
+      (link.audience === 'reservations' && canReserve(role)) ||
+      (link.audience === 'resourceManagers' &&
+        role !== null &&
+        RESOURCE_MANAGER_ROLES.includes(role)),
+  );
+  const signOut = useMutation({
+    mutationFn: logout,
+    // Sesiunea se închide local oricum, chiar dacă serverul nu răspunde.
+    onSettled: () => {
+      clearSession('logout');
+      queryClient.clear();
+      void navigate('/login', { replace: true });
+    },
+  });
+
   return (
     <AppShell header={{ height: 60 }} padding="md">
       <AppShell.Header>
@@ -27,10 +60,27 @@ export function AppLayout(): React.JSX.Element {
             <Title order={3}>Research Resource Manager</Title>
             <Group gap="lg" component="nav">
               {links.map((link) => (
-                <Text key={link.to} component={NavLink} to={link.to} fw={500}>
+                <Text key={link.to} component={NavLink} to={link.to} fw={500} data-cy={link.cy}>
                   {link.label}
                 </Text>
               ))}
+              {user !== undefined && (
+                <Text size="sm" c="dimmed" data-cy="current-user">
+                  {user.name} · {ROLE_LABELS[user.role]}
+                </Text>
+              )}
+              <Button
+                variant="subtle"
+                size="compact-sm"
+                leftSection={<IconLogout size={16} />}
+                loading={signOut.isPending}
+                onClick={() => {
+                  signOut.mutate();
+                }}
+                data-cy="logout"
+              >
+                Ieșire
+              </Button>
             </Group>
           </Group>
         </Container>

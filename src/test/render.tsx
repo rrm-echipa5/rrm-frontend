@@ -10,9 +10,19 @@ import { MemoryRouter } from 'react-router';
 
 import { DATES_SETTINGS, theme } from '../theme';
 
-/** Opțiunile randării: adresa de pornire a routerului (implicit `/`). */
+/** Opțiunile randării: adresa de pornire a routerului (implicit `/`) și starea ei. */
 export interface RenderOptions {
   route?: string;
+  state?: unknown;
+}
+
+function initialEntry(options: RenderOptions): string | (Partial<Location> & { state: unknown }) {
+  const route = options.route ?? '/';
+  if (options.state === undefined) {
+    return route;
+  }
+  const url = new URL(route, 'http://localhost');
+  return { pathname: url.pathname, search: url.search, state: options.state };
 }
 
 /** Randează o componentă cu aceiași provideri ca aplicația (Mantine, TanStack Query, router). */
@@ -23,7 +33,7 @@ export function renderWithProviders(ui: ReactNode, options: RenderOptions = {}):
       <Notifications />
       <DatesProvider settings={DATES_SETTINGS}>
         <QueryClientProvider client={queryClient}>
-          <MemoryRouter initialEntries={[options.route ?? '/']}>{ui}</MemoryRouter>
+          <MemoryRouter initialEntries={[initialEntry(options)]}>{ui}</MemoryRouter>
         </QueryClientProvider>
       </DatesProvider>
     </MantineProvider>,
