@@ -2,7 +2,11 @@ import { createBrowserRouter } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { RequireAuth, RequireRole } from './features/auth/RequireAuth';
-import { APPROVER_ROLES, RESOURCE_MANAGER_ROLES } from './features/users/roleLabels';
+import {
+  APPROVER_ROLES,
+  RESOURCE_MANAGER_ROLES,
+  SYSTEM_ADMIN_ROLES,
+} from './features/users/roleLabels';
 
 /**
  * Rutele aplicației; fiecare grup de pagini vine din folderul lui din `features/`. Paginile se
@@ -89,6 +93,23 @@ export const router = createBrowserRouter([
                 path: 'resources',
                 lazy: async () => ({
                   Component: (await import('./features/resources/ResourcesPage')).ResourcesPage,
+                }),
+              },
+            ],
+          },
+          {
+            element: <RequireRole roles={SYSTEM_ADMIN_ROLES} />,
+            children: [
+              {
+                path: 'admin/users',
+                lazy: async () => ({
+                  Component: (await import('./features/admin/UsersPage')).UsersPage,
+                }),
+              },
+              {
+                path: 'admin/settings',
+                lazy: async () => ({
+                  Component: (await import('./features/admin/SettingsPage')).SettingsPage,
                 }),
               },
             ],
