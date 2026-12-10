@@ -1,7 +1,7 @@
 // Ce acțiuni arată interfața pentru fiecare rol, după secțiunile „Roluri” din rrm-api.yaml.
 // Serverul verifică oricum fiecare cerere; aici doar nu arătăm butoane care ar primi 403.
 
-import type { CurrentUser, ResourceDetail, Role } from '../../api/types';
+import type { CurrentUser, ResourceDetail, Role, TeamDetail } from '../../api/types';
 
 /** Acțiunile din pagina „Resurse” permise rolului curent. */
 export interface ResourcePermissions {
@@ -48,4 +48,28 @@ export function canEditResource(
  */
 export function canReserve(role: Role | null): boolean {
   return role === null || role === 'STUDENT' || role === 'RESEARCHER';
+}
+
+/**
+ * Dacă rolul vede lista echipelor (`GET /teams`): cercetătorii (echipele lor) și `SYSTEM_ADMIN`
+ * (toate). Studenții își văd echipele din profil (`GET /users/me`).
+ */
+export function canListTeams(role: Role | null): boolean {
+  return role === 'RESEARCHER' || role === 'SYSTEM_ADMIN';
+}
+
+/** Dacă rolul poate crea o echipă (`POST /teams`): un cercetător devine coordonatorul ei. */
+export function canCreateTeam(role: Role | null): boolean {
+  return canListTeams(role);
+}
+
+/**
+ * Dacă utilizatorul administrează echipa (membri și proiecte): coordonatorul ei sau `SYSTEM_ADMIN`.
+ * Ceilalți membri văd pagina, fără butoanele de modificare.
+ */
+export function canManageTeam(
+  user: CurrentUser | undefined,
+  team: Pick<TeamDetail, 'coordinator'>,
+): boolean {
+  return user !== undefined && (user.role === 'SYSTEM_ADMIN' || user.id === team.coordinator.id);
 }
