@@ -66,7 +66,9 @@ describe('Cererea de rezervare și anularea ei', () => {
       cy.get('#calendar [aria-label="Săptămâna următoare"]').click();
     }
     cy.get('#calendar [data-static]').should('not.exist');
-    slot(target.date, '14:00', '14:30').should('not.have.attr', 'data-unavailable').click();
+    // `should('not.have.attr')` yields undefined, so re-query the slot before clicking.
+    slot(target.date, '14:00', '14:30').should('not.have.attr', 'data-unavailable');
+    slot(target.date, '14:00', '14:30').click();
     cy.get('[data-cy="selection-summary"]')
       .should('contain', '14:00 – 14:30 (30 min)')
       .contains('a', 'Continuă cu cererea')
