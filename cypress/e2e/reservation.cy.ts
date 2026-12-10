@@ -1,125 +1,74 @@
 // KAN-184: testul end-to-end pentru cererea de rezervare și anularea ei (testul L10-E2E din
 // Testiny, KAN-178). Rulează ca Ana Popescu (3, studentă), pe datele de test din seed.sql,
-// cu sesiunea deschisă prin API (compatibil atât cu backend-ul real + 2FA, cât și cu modul mock).
+// cu sesiunea deschisă prin API (`signIn`, vezi cypress/README.md).
+//
+// În modul mock (`apiMocks=true`, folosit în CI), ceasul e fixat pe 11.11.2026 ca în catalog.cy.ts.
+// Cu backend-ul real, nu fixăm ceasul și alegem următoarea zi lucrătoare din viitor, ca serverul
+// să nu respingă cererea cu 422 INTERVAL_IN_PAST.
 
-export {};
+import { ANA, signIn } from '../support/session';
 
-/** Miercuri, 11 noiembrie 2026, 08:00, aceeași săptămână ca în catalog.cy.ts. */
-const NOW = new Date('2026-11-11T08:00:00+02:00');
+/** Miercuri, 11 noiembrie 2026, 08:00: săptămâna de referință a datelor mock. */
+const MOCK_NOW = new Date('2026-11-11T08:00:00+02:00');
+const MOCK_TARGET: TargetDay = { date: '2026-11-12', nextWeek: false };
 const RAMAN_ID = 12;
-const SESSION_KEY = 'rrm.session';
-const ANA_EMAIL = 'ana.popescu@student.usv.ro';
-const ANA_PASSWORD = 'Test-RRM-2026!';
-const ANA_TOTP_SECRET = 'MFRGGZDFMZTWQ2LK';
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-interface Tokens {
-  accessToken: string;
-  refreshToken: string;
+interface TargetDay {
+  date: string;
+  nextWeek: boolean;
 }
 
-function decodeBase32(secret: string): Uint8Array<ArrayBuffer> {
-  const cleaned = secret.replace(/=+$/, '').toUpperCase();
-  const bytes: number[] = [];
-  let bits = 0;
-  let value = 0;
-  for (const char of cleaned) {
-    const index = BASE32_ALPHABET.indexOf(char);
-    if (index === -1) {
-      continue;
-    }
-    value = (value << 5) | index;
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
+function isMockMode(): boolean {
+  return String(Cypress.expose('apiMocks')) === 'true';
+}
+
+function formatLocalDate(date: Date): string {
+  const year = String(date.getFullYear());
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Următoarea zi lucrătoare după `now` (luni–vineri) și dacă trebuie mutată săptămâna. */
+function nextWorkingDay(now: Date): TargetDay {
+  const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  while (candidate.getDay() === 0 || candidate.getDay() === 6) {
+    candidate.setDate(candidate.getDate() + 1);
   }
-  const buffer = new ArrayBuffer(bytes.length);
-  new Uint8Array(buffer).set(bytes);
-  return new Uint8Array(buffer);
+  const dayOfWeek = now.getDay();
+  return {
+    date: formatLocalDate(candidate),
+    // Calendarul începe luni: de vineri până duminică, următoarea zi lucrătoare e săptămâna viitoare.
+    nextWeek: dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0,
+  };
 }
 
-async function computeTotp(secret: string): Promise<string> {
-  const counter = Math.floor(Date.now() / 30_000);
-  const counterBytes = new Uint8Array(8);
-  new DataView(counterBytes.buffer).setUint32(4, counter, false);
-  const key = await crypto.subtle.importKey(
-    'raw',
-    decodeBase32(secret),
-    { name: 'HMAC', hash: 'SHA-1' },
-    false,
-    ['sign'],
-  );
-  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, counterBytes));
-  const offset = (digest[digest.length - 1] ?? 0) & 0x0f;
-  const binary =
-    (((digest[offset] ?? 0) & 0x7f) << 24) |
-    (((digest[offset + 1] ?? 0) & 0xff) << 16) |
-    (((digest[offset + 2] ?? 0) & 0xff) << 8) |
-    ((digest[offset + 3] ?? 0) & 0xff);
-  return String(binary % 1_000_000).padStart(6, '0');
-}
-
-function keepSession(tokens: Tokens): void {
-  const session = JSON.stringify({
-    accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
-  });
-  cy.on('window:before:load', (win) => {
-    win.sessionStorage.setItem(SESSION_KEY, session);
-  });
-}
-
-function signInAsAna(): void {
-  if (String(Cypress.expose('apiMocks')) === 'true') {
-    keepSession({ accessToken: 'mock-access-3', refreshToken: 'mock-refresh-3' });
-    return;
-  }
-  cy.request({
-    method: 'POST',
-    url: '/api/auth/login',
-    body: { email: ANA_EMAIL, password: ANA_PASSWORD },
-    failOnStatusCode: false,
-  }).then((login) => {
-    if (login.status === 404) {
-      return;
-    }
-    expect(login.status, 'POST /api/auth/login').to.eq(200);
-    const result = login.body as { status: string; tokens?: Tokens; challengeId?: string };
-    if (result.tokens !== undefined) {
-      keepSession(result.tokens);
-      return;
-    }
-    cy.wrap(computeTotp(ANA_TOTP_SECRET)).then((code) => {
-      cy.request<Tokens>('POST', '/api/auth/2fa/verify', {
-        challengeId: result.challengeId,
-        code,
-      }).then((verify) => {
-        keepSession(verify.body);
-      });
-    });
-  });
-}
-
-function slot(day: string, start: string, end: string): Cypress.Chainable<JQuery> {
-  return cy.get(`[aria-label="Interval 2026-11-${day} ${start}:00 - ${end}:00"]`);
+function slot(date: string, start: string, end: string): Cypress.Chainable<JQuery> {
+  return cy.get(`[aria-label="Interval ${date} ${start}:00 - ${end}:00"]`);
 }
 
 describe('Cererea de rezervare și anularea ei', () => {
   beforeEach(() => {
-    signInAsAna();
-    cy.clock(NOW, ['Date']);
+    signIn(ANA);
+    if (isMockMode()) {
+      cy.clock(MOCK_NOW, ['Date']);
+    }
   });
 
   it('trimite o cerere pentru un interval liber, o găsește în Rezervările mele și o anulează', () => {
+    const target = isMockMode() ? MOCK_TARGET : nextWorkingDay(new Date());
+
     cy.visit(`/catalog/${String(RAMAN_ID)}`);
     cy.contains('h2', 'Spectrometru Raman').should('be.visible');
 
     cy.get('#calendar').scrollIntoView();
-    slot('12', '14:00', '14:30').click();
+    if (target.nextWeek) {
+      cy.get('#calendar [aria-label="Săptămâna următoare"]').click();
+    }
+    cy.get('#calendar [data-static]').should('not.exist');
+    slot(target.date, '14:00', '14:30').should('not.have.attr', 'data-unavailable').click();
     cy.get('[data-cy="selection-summary"]')
-      .should('contain', 'joi, 12 noiembrie, 14:00 – 14:30 (30 min)')
+      .should('contain', '14:00 – 14:30 (30 min)')
       .contains('a', 'Continuă cu cererea')
       .click();
 
