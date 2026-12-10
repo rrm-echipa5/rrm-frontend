@@ -29,8 +29,8 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
 /**
  * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
  * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), „Resurse” doar pentru
- * administratorii catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
+ * nu au rezervări proprii), „Resurse” doar pentru administratorii catalogului, iar „Utilizatori”
+ * și „Setări” doar pentru administratorii de sistem.
  */
 export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
