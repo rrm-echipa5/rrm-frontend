@@ -6,11 +6,11 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
 import { NotificationBell } from '../features/notifications/NotificationBell';
-import { canReserve } from '../features/users/permissions';
+import { canApprove, canReserve } from '../features/users/permissions';
 import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
 
-type LinkAudience = 'all' | 'reservations' | 'resourceManagers';
+type LinkAudience = 'all' | 'reservations' | 'approvals' | 'resourceManagers';
 
 /** Legăturile din meniu și cui îi sunt afișate. */
 const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
@@ -22,6 +22,7 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
     audience: 'reservations',
     cy: 'nav-reservations',
   },
+  { to: '/approvals', label: 'Aprobări', audience: 'approvals', cy: 'nav-approvals' },
   { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
 ];
 
@@ -39,6 +40,7 @@ export function AppLayout(): React.JSX.Element {
     (link) =>
       link.audience === 'all' ||
       (link.audience === 'reservations' && canReserve(role)) ||
+      (link.audience === 'approvals' && canApprove(role)) ||
       (link.audience === 'resourceManagers' &&
         role !== null &&
         RESOURCE_MANAGER_ROLES.includes(role)),

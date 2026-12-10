@@ -426,4 +426,5 @@ export interface DashboardSummary {
   system: SystemOverview | null;
 }
 
+export * from './approvalTypes';
 export * from './notificationTypes';
