@@ -1,4 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 
 import { startMockServer } from '../../test/mockServer';
@@ -33,6 +35,10 @@ describe('ResourceDetailPage', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    // Store-ul notificărilor Mantine e global: o notificare rămasă ar apărea și în testul următor.
+    act(() => {
+      notifications.clean();
+    });
   });
 
   it('afișează specificațiile, administratorul și manualele resursei', async () => {
@@ -42,9 +48,22 @@ describe('ResourceDetailPage', () => {
     const overview = card('Specificații');
     expect(within(overview).getByText('Mihai Ionescu')).toBeInTheDocument();
     expect(within(overview).getByText('EDS Oxford Ultim Max 65')).toBeInTheDocument();
-    const manual = within(overview).getByRole('link', { name: /Manual de utilizare SEM/ });
-    expect(manual).toHaveAttribute('href', '/api/resources/7/files/1');
+    // Manualul se descarcă prin API, cu token-ul sesiunii, nu printr-un link simplu.
+    const manual = within(overview).getByRole('button', { name: /Manual de utilizare SEM/ });
     expect(within(manual).getByText('2,4 MB')).toBeInTheDocument();
+  });
+
+  it('descarcă manualul prin API și anunță când conținutul lipsește', async () => {
+    const user = userEvent.setup();
+    renderDetail(7);
+
+    await screen.findByRole('heading', { name: 'Microscop electronic SEM' });
+    await user.click(screen.getByRole('button', { name: /Manual de utilizare SEM/ }));
+
+    // Datele mock au doar metadatele fișierelor, ca `db/seed.sql`: răspunsul e 404.
+    expect(
+      await screen.findByText('Manualul „Manual de utilizare SEM” nu s-a putut descărca'),
+    ).toBeInTheDocument();
   });
 
   it('afișează regulile de utilizare și cele două etape de aprobare', async () => {
