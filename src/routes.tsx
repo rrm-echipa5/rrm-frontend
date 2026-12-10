@@ -2,7 +2,7 @@ import { createBrowserRouter } from 'react-router';
 
 import { AppLayout } from './components/AppLayout';
 import { RequireAuth, RequireRole } from './features/auth/RequireAuth';
-import { RESOURCE_MANAGER_ROLES } from './features/users/roleLabels';
+import { RESOURCE_MANAGER_ROLES, TEAM_ROLES } from './features/users/roleLabels';
 
 /**
  * Rutele aplicației; fiecare grup de pagini vine din folderul lui din `features/`. Paginile se
@@ -64,6 +64,23 @@ export const router = createBrowserRouter([
               Component: (await import('./features/reservations/ReservationSentPage'))
                 .ReservationSentPage,
             }),
+          },
+          {
+            element: <RequireRole roles={TEAM_ROLES} />,
+            children: [
+              {
+                path: 'teams',
+                lazy: async () => ({
+                  Component: (await import('./features/teams/TeamsPage')).TeamsPage,
+                }),
+              },
+              {
+                path: 'teams/:teamId',
+                lazy: async () => ({
+                  Component: (await import('./features/teams/TeamPage')).TeamPage,
+                }),
+              },
+            ],
           },
           {
             element: <RequireRole roles={RESOURCE_MANAGER_ROLES} />,
