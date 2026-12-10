@@ -1,0 +1,51 @@
+// Ce acțiuni arată interfața pentru fiecare rol, după secțiunile „Roluri” din rrm-api.yaml.
+// Serverul verifică oricum fiecare cerere; aici doar nu arătăm butoane care ar primi 403.
+
+import type { CurrentUser, ResourceDetail, Role } from '../../api/types';
+
+/** Acțiunile din pagina „Resurse” permise rolului curent. */
+export interface ResourcePermissions {
+  /** `POST /resources`: `RESOURCE_ADMIN`, `SYSTEM_ADMIN`. */
+  canCreate: boolean;
+  /** `PUT /resources/{id}`: administratorul resursei (serverul verifică resursa), `SYSTEM_ADMIN`. */
+  canEdit: boolean;
+  /** `DELETE /resources/{id}`: doar `SYSTEM_ADMIN`. */
+  canDelete: boolean;
+}
+
+/**
+ * Acțiunile permise pentru rolul dat. Cu rolul necunoscut (`null`, de exemplu cât timp backend-ul
+ * nu are încă `GET /users/me`), butoanele rămân, iar serverul răspunde cu 403 unde nu e voie.
+ */
+export function resourcePermissions(role: Role | null): ResourcePermissions {
+  if (role === null) {
+    return { canCreate: true, canEdit: true, canDelete: true };
+  }
+  const admin = role === 'RESOURCE_ADMIN' || role === 'SYSTEM_ADMIN';
+  return { canCreate: admin, canEdit: admin, canDelete: role === 'SYSTEM_ADMIN' };
+}
+
+/**
+ * Dacă utilizatorul poate salva fișa resursei (`PUT /resources/{id}`): administratorul ei sau
+ * `SYSTEM_ADMIN`. `ResourceSummary` nu are administratorul, deci în listă „Modifică” apare pentru
+ * orice `RESOURCE_ADMIN`; verificarea pe resursă se face după ce fișa s-a încărcat. Cu utilizatorul
+ * necunoscut (fără `GET /users/me`), formularul rămâne, iar serverul decide.
+ */
+export function canEditResource(
+  user: CurrentUser | undefined,
+  resource: Pick<ResourceDetail, 'administrator'>,
+): boolean {
+  if (user === undefined || user.role === 'SYSTEM_ADMIN') {
+    return true;
+  }
+  return user.role === 'RESOURCE_ADMIN' && resource.administrator.id === user.id;
+}
+
+/**
+ * Dacă rolul are rezervări proprii (`GET /users/me/reservations`, `POST /reservations`): doar
+ * `STUDENT` și `RESEARCHER`, ca în cazul de utilizare 2.1. Administratorii aprobă și administrează,
+ * nu rezervă. Cu rolul necunoscut, legăturile rămân, iar serverul răspunde cu 403 unde nu e voie.
+ */
+export function canReserve(role: Role | null): boolean {
+  return role === null || role === 'STUDENT' || role === 'RESEARCHER';
+}
