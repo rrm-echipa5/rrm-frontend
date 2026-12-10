@@ -5,6 +5,7 @@ import { adminHandlers } from './adminHandlers';
 import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
+import { dashboardHandlers } from './dashboardMocks';
 import { catalogMoment } from './mockClock';
 import { requestHandlers } from './requestHandlers';
 import { reservationHandlers } from './reservationHandlers';
@@ -202,4 +203,6 @@ export const handlers = [
   ...reservationHandlers,
 
   ...requestHandlers,
+
+  ...dashboardHandlers,
 ];

@@ -373,55 +373,48 @@ export interface AlternativeSlot {
   sameResource: boolean;
 }
 
-// ---- Administrare: utilizatori, roluri și setări (KAN-106, KAN-107) ----------
+/** Activitatea solicitantului (`MyActivity`), doar pentru `STUDENT` și `RESEARCHER`. */
+export interface MyActivity {
+  /** Cel mult 5 rezervări confirmate care nu s-au terminat, în ordinea începerii. */
+  upcomingReservations: ReservationSummary[];
+  /** Cererile proprii `PENDING` și `PENDING_ADMIN`. */
+  pendingRequests: number;
+  projects: ProjectBudget[];
+}
 
-/** Contul unui utilizator în ecranul „Utilizatori și roluri” (`UserAccount`). */
-export interface UserAccount {
-  id: number;
-  name: string;
-  email: string;
+/** Activitatea aprobatorului (`ApproverActivity`): coordonatorii de echipă și `RESOURCE_ADMIN`. */
+export interface ApproverActivity {
+  awaitingMyDecision: number;
+  /** Resursele administrate de utilizator aflate în mentenanță. */
+  resourcesInMaintenance: ResourceRef[];
+}
+
+/** Numărul resurselor pe stare (`ResourceCounts`). */
+export interface ResourceCounts {
+  active: number;
+  maintenance: number;
+  faulty: number;
+}
+
+/** Cifrele generale (`SystemOverview`), doar pentru `SYSTEM_ADMIN`. */
+export interface SystemOverview {
+  activeUsers: number;
+  resourcesByStatus: ResourceCounts;
+  /** Rezervările care încep în săptămâna curentă, fără cele respinse și anulate. */
+  reservationsThisWeek: number;
+}
+
+/**
+ * Rezumatul paginii de start (`DashboardSummary`, `GET /users/me/dashboard`). Secțiunile care nu
+ * sunt pentru rolul utilizatorului vin `null`.
+ */
+export interface DashboardSummary {
   role: Role;
-  isActive: boolean;
-  /** Doar pentru `SYSTEM_ADMIN`; în căutarea celorlalte roluri e `null`. */
-  twoFactorEnabled: boolean | null;
-  teams: TeamRef[];
-  createdAt: string;
+  generatedAt: string;
+  unreadNotifications: number;
+  myActivity: MyActivity | null;
+  approvals: ApproverActivity | null;
+  system: SystemOverview | null;
 }
 
-/** O pagină de utilizatori (`UserAccountPage`). */
-export interface UserAccountPage {
-  content: UserAccount[];
-  page: PageMeta;
-}
-
-/** `POST /users`: contul nou, activ, fără 2FA (`UserCreateRequest`). */
-export interface UserCreateRequest {
-  name: string;
-  email: string;
-  role: Role;
-  password: string;
-}
-
-/** `PUT /users/{userId}` (`UserUpdateRequest`). */
-export interface UserUpdateRequest {
-  name: string;
-  email: string;
-  role: Role;
-  isActive: boolean;
-}
-
-/** Cheile setărilor globale (`SettingKey`). */
-export type SettingKey =
-  | 'reminders.hoursBefore'
-  | 'auth.trustedDeviceDays'
-  | 'auth.accessTokenMinutes'
-  | 'calendar.maxRangeDays'
-  | 'notifications.emailRetryMinutes';
-
-/** O setare globală (`AppSetting`): un număr întreg pozitiv sau o listă de astfel de numere. */
-export interface AppSetting {
-  key: SettingKey;
-  value: number | number[];
-  updatedAt: string;
-  updatedBy?: UserRef | null;
-}
+export type * from './adminTypes';
