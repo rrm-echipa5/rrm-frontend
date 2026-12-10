@@ -5,6 +5,7 @@ import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
 import { catalogMoment } from './mockClock';
+import { notificationHandlers } from './notificationHandlers';
 import { requestHandlers } from './requestHandlers';
 import { reservationHandlers } from './reservationHandlers';
 import { catalogPage, type CatalogQuery, myCertifications, resourceDetail } from './resourceMocks';
@@ -199,4 +200,6 @@ export const handlers = [
   ...reservationHandlers,
 
   ...requestHandlers,
+
+  ...notificationHandlers,
 ];

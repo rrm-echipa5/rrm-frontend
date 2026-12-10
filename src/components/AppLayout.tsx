@@ -5,6 +5,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 
 import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { canReserve } from '../features/users/permissions';
 import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
@@ -64,6 +65,7 @@ export function AppLayout(): React.JSX.Element {
                   {link.label}
                 </Text>
               ))}
+              <NotificationBell enabled={user !== undefined} />
               {user !== undefined && (
                 <Text size="sm" c="dimmed" data-cy="current-user">
                   {user.name} · {ROLE_LABELS[user.role]}

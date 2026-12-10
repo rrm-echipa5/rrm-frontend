@@ -6,6 +6,7 @@ import {
   type SeedResource,
   type SeedUser,
 } from './seedData';
+import { SEED_NOTIFICATIONS, type SeedNotification } from './seedNotifications';
 import { SEED_RESERVATIONS, type SeedReservation } from './seedReservations';
 
 let requestUserId: number | null = null;
@@ -52,13 +53,15 @@ export interface ResourceTimestamps {
 let resources: SeedResource[] = [];
 let timestamps = new Map<number, ResourceTimestamps>();
 let reservations: SeedReservation[] = [];
+let notificationsList: SeedNotification[] = [];
 
-/** Readuce resursele și rezervările la datele de test (la pornire și între teste). */
+/** Readuce resursele, rezervările și notificările la datele de test (la pornire și între teste). */
 export function resetMockDb(): void {
   requestUserId = null;
   resources = structuredClone(SEED_RESOURCES);
   timestamps = new Map();
   reservations = structuredClone(SEED_RESERVATIONS);
+  notificationsList = structuredClone(SEED_NOTIFICATIONS);
 }
 
 resetMockDb();
@@ -125,4 +128,14 @@ export function insertReservation(build: (id: number) => SeedReservation): SeedR
   const created = build(id);
   reservations = [...reservations, created];
   return created;
+}
+
+/** Toate notificările in-app din mock. */
+export function allNotifications(): readonly SeedNotification[] {
+  return notificationsList;
+}
+
+/** Actualizează lista de notificări in-app din mock. */
+export function setNotifications(next: SeedNotification[]): void {
+  notificationsList = next;
 }

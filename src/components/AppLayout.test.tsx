@@ -71,6 +71,15 @@ describe('AppLayout', () => {
     expect(await screen.findByText('Ioana Dumitru · Student')).toBeInTheDocument();
   });
 
+  it('arată clopoțelul cu numărul de notificări necitite în antet', async () => {
+    signInAs(2);
+    renderLayout();
+
+    expect(
+      await screen.findByRole('link', { name: 'Notificări (2 necitite)' }),
+    ).toBeInTheDocument();
+  });
+
   it('„Ieșire” închide sesiunea pe server și local, apoi deschide login-ul', async () => {
     let authorization: string | null = null;
     mockServer.use(
