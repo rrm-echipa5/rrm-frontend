@@ -3,6 +3,7 @@ import {
   Anchor,
   Badge,
   Breadcrumbs,
+  Button,
   Center,
   Group,
   Loader,
@@ -65,9 +66,18 @@ export function ManagedResourcePage(): React.JSX.Element {
             {STATUS_BADGES[resource.status].label}
           </Badge>
         </Group>
-        <Anchor component={Link} to={`/catalog/${String(resource.id)}`}>
-          Vezi fișa din catalog
-        </Anchor>
+        <Group gap="md">
+          <Anchor component={Link} to={`/catalog/${String(resource.id)}`}>
+            Vezi fișa din catalog
+          </Anchor>
+          <Button
+            component={Link}
+            to={`/resources/${String(resource.id)}/maintenance`}
+            variant="default"
+          >
+            Blochează pentru mentenanță
+          </Button>
+        </Group>
       </Group>
       <UsageRulesForm key={resource.usageRule.updatedAt ?? 'rules'} resource={resource} />
       <CertificationsSection resourceId={resource.id} />
