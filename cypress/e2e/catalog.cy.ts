@@ -1,9 +1,11 @@
 // KAN-185: testul end-to-end pentru catalog, fișa resursei și calendar (testul KAN-179 din Testiny).
-// Rulează ca Ana Popescu (3, studentă), pe datele de test din seed.sql: în mock cu
-// VITE_MOCK_USER_ID=3, cu backend-ul real cu RRM_DEMO_USER_ID=3 (vezi cypress/README.md).
+// Rulează ca Ana Popescu (3, studentă), pe datele de test din seed.sql, cu sesiunea deschisă
+// prin API (`signIn`, vezi cypress/README.md).
 //
 // Nu folosim cy.intercept pentru așteptare: în modul mock răspunsurile vin din service worker-ul
 // MSW, pe care Cypress nu îl vede. Așteptăm elementele din pagină, iar Cypress reîncearcă singur.
+
+import { ANA, signIn } from '../support/session';
 
 /** Miercuri, 11 noiembrie 2026, 08:00: săptămâna cu cererea 1042 a Anei pe Microscopul SEM. */
 const NOW = new Date('2026-11-11T08:00:00+02:00');
@@ -15,6 +17,7 @@ function slot(day: string, start: string, end: string): Cypress.Chainable<JQuery
 
 describe('Catalogul, fișa resursei și calendarul', () => {
   beforeEach(() => {
+    signIn(ANA);
     // Doar ceasul aplicației: timer-ele și animațiile merg normal.
     cy.clock(NOW, ['Date']);
   });

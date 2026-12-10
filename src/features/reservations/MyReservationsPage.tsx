@@ -9,15 +9,21 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 
 import type { ReservationSummary } from '../../api/types';
 import { errorMessage } from '../resources/resourceFormSchema';
 import { CancelReservationModal } from './CancelReservationModal';
+import { CheckInModal } from './CheckInModal';
 import { MyReservationsTable } from './MyReservationsTable';
 import { ReservationDetailsDrawer } from './ReservationDetailsDrawer';
 import { RESERVATION_TABS, type ReservationTab } from './reservationLabels';
-import { useMyReservationCounts, useMyReservations } from './useMyReservations';
+import {
+  useCheckOutReservation,
+  useMyReservationCounts,
+  useMyReservations,
+} from './useMyReservations';
 
 const PAGE_SIZE = 10;
 
@@ -25,9 +31,17 @@ interface ListProps {
   state: ReturnType<typeof useMyReservations>;
   onOpen: (reservation: ReservationSummary) => void;
   onCancel: (reservation: ReservationSummary) => void;
+  onCheckIn: (reservation: ReservationSummary) => void;
+  onCheckOut: (reservation: ReservationSummary) => void;
 }
 
-function ReservationList({ state, onOpen, onCancel }: ListProps): React.JSX.Element {
+function ReservationList({
+  state,
+  onOpen,
+  onCancel,
+  onCheckIn,
+  onCheckOut,
+}: ListProps): React.JSX.Element {
   if (state.isPending) {
     return (
       <Center py="xl">
@@ -50,16 +64,41 @@ function ReservationList({ state, onOpen, onCancel }: ListProps): React.JSX.Elem
     );
   }
   return (
-    <MyReservationsTable reservations={state.data.content} onOpen={onOpen} onCancel={onCancel} />
+    <MyReservationsTable
+      reservations={state.data.content}
+      onOpen={onOpen}
+      onCancel={onCancel}
+      onCheckIn={onCheckIn}
+      onCheckOut={onCheckOut}
+    />
   );
 }
 
-/** Pagina „Rezervările mele”: istoricul și statusul cererilor, cu detaliile și anularea. */
+function useCheckOutHandler(): (reservation: ReservationSummary) => void {
+  const checkOut = useCheckOutReservation();
+  return (reservation: ReservationSummary) => {
+    checkOut.mutate(reservation.id, {
+      onSuccess: () => {
+        notifications.show({
+          color: 'blue',
+          message: `Check-out înregistrat pentru „${reservation.resource.name}”.`,
+        });
+      },
+      onError: (error) => {
+        notifications.show({ color: 'red', message: errorMessage(error) });
+      },
+    });
+  };
+}
+
+/** Pagina „Rezervările mele”: istoricul și statusul cererilor, cu detalii, check-in/out și anulare. */
 export function MyReservationsPage(): React.JSX.Element {
   const [tab, setTab] = useState<ReservationTab>('all');
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<number | null>(null);
   const [toCancel, setToCancel] = useState<ReservationSummary | null>(null);
+  const [toCheckIn, setToCheckIn] = useState<ReservationSummary | null>(null);
+  const handleCheckOut = useCheckOutHandler();
   const statuses = RESERVATION_TABS.find((item) => item.value === tab)?.statuses;
   const reservations = useMyReservations({
     page: page - 1,
@@ -96,6 +135,8 @@ export function MyReservationsPage(): React.JSX.Element {
             setOpenId(reservation.id);
           }}
           onCancel={setToCancel}
+          onCheckIn={setToCheckIn}
+          onCheckOut={handleCheckOut}
         />
       </Card>
       {reservations.data && reservations.data.page.totalPages > 1 && (
@@ -109,6 +150,14 @@ export function MyReservationsPage(): React.JSX.Element {
           setOpenId(null);
         }}
         onCancel={setToCancel}
+        onCheckIn={setToCheckIn}
+        onCheckOut={handleCheckOut}
+      />
+      <CheckInModal
+        reservation={toCheckIn}
+        onClose={() => {
+          setToCheckIn(null);
+        }}
       />
       <CancelReservationModal
         reservation={toCancel}
