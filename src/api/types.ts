@@ -373,4 +373,5 @@ export interface AlternativeSlot {
   sameResource: boolean;
 }
 
+export type * from './certificationTypes';
 export type * from './teamTypes';
