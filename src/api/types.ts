@@ -425,3 +425,5 @@ export interface DashboardSummary {
   approvals: ApproverActivity | null;
   system: SystemOverview | null;
 }
+
+export * from './approvalTypes';

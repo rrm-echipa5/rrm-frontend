@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 import type { Problem, ResourceDetail, ResourceWriteRequest } from '../api/types';
+import { approvalHandlers } from './approvalHandlers';
 import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
@@ -202,4 +203,6 @@ export const handlers = [
   ...requestHandlers,
 
   ...dashboardHandlers,
+
+  ...approvalHandlers,
 ];
