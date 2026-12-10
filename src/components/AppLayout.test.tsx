@@ -64,6 +64,19 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    [3, 'Ana Popescu · Student', true],
+    [2, 'Andrei Rusu · Cercetător', true],
+    [1, 'Elena Marin · Administrator de sistem', true],
+    [4, 'Mihai Ionescu · Administrator resursă', false],
+  ])('„Echipe” apare pentru utilizatorul %s: %s', async (userId, label, visible) => {
+    signInAs(userId);
+    renderLayout();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Echipe' }) !== null).toBe(visible);
+  });
+
   it('arată utilizatorul curent cu rolul lui', async () => {
     signInAs(5);
     renderLayout();
