@@ -1,5 +1,6 @@
-import { ActionIcon, Badge, Group, Table, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Anchor, Badge, Group, Table, Text, Tooltip } from '@mantine/core';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { Link } from 'react-router';
 
 import type { ResourceSummary } from '../../api/types';
 import { APPROVAL_FLOW_LABELS, STATUS_BADGES } from './resourceLabels';
@@ -24,7 +25,14 @@ export function ResourcesTable({
   const rows = resources.map((resource) => (
     <Table.Tr key={resource.id}>
       <Table.Td>
-        <Text fw={500}>{resource.name}</Text>
+        {onEdit === null ? (
+          <Text fw={500}>{resource.name}</Text>
+        ) : (
+          // Administratorii deschid pagina resursei, cu regulile și certificările (KAN-94).
+          <Anchor component={Link} to={`/resources/${String(resource.id)}`} fw={500} c="inherit">
+            {resource.name}
+          </Anchor>
+        )}
       </Table.Td>
       <Table.Td>{resource.category.name}</Table.Td>
       <Table.Td>{resource.location ?? '-'}</Table.Td>
