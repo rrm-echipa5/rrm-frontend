@@ -343,6 +343,15 @@ export interface CancelReservationRequest {
   reason?: string;
 }
 
+/** Metoda de check-in (`CheckInMethod`). */
+export type CheckInMethod = 'WEB' | 'QR';
+
+/** Corpul check-in-ului (`CheckInRequest`); `qrCode` e obligatoriu pentru metoda `QR`. */
+export interface CheckInRequest {
+  method: CheckInMethod;
+  qrCode?: string;
+}
+
 /** Proiectul utilizatorului, cu bugetul de ore (`ProjectBudget`, `GET /users/me/projects`). */
 export interface ProjectBudget {
   id: number;

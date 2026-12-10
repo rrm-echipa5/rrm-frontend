@@ -1,6 +1,7 @@
 import { apiRequest } from '../../api/client';
 import type {
   CancelReservationRequest,
+  CheckInRequest,
   ProjectBudget,
   Reservation,
   ReservationCreateRequest,
@@ -49,6 +50,24 @@ export function cancelReservation(reservationId: number, reason: string): Promis
   return apiRequest<Reservation>(`/reservations/${String(reservationId)}/cancel`, {
     method: 'POST',
     body: JSON.stringify(body),
+  });
+}
+
+/** `POST /api/reservations/{reservationId}/check-in`: check-in din aplicație (`WEB`) sau `QR`. */
+export function checkInReservation(
+  reservationId: number,
+  body: CheckInRequest,
+): Promise<Reservation> {
+  return apiRequest<Reservation>(`/reservations/${String(reservationId)}/check-in`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+/** `POST /api/reservations/{reservationId}/check-out`: încheie sesiunea și eliberează restul. */
+export function checkOutReservation(reservationId: number): Promise<Reservation> {
+  return apiRequest<Reservation>(`/reservations/${String(reservationId)}/check-out`, {
+    method: 'POST',
   });
 }
 
