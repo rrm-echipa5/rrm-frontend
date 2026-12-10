@@ -120,3 +120,39 @@ describe('ResourceWeekCalendar', () => {
     expect(pieces[0]).toBeVisible();
   });
 });
+
+describe('ResourceWeekCalendar – vizualizări (KAN-225)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-11T12:00:00+02:00'));
+    vi.stubEnv('VITE_MOCK_USER_ID', '3');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('trece pe zi și alege un interval din ziua afișată', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ResourceWeekCalendar resourceId={7} selectable />);
+    await screen.findByText('Rezervarea ta', { selector: '[class*="Event"] *' });
+
+    await user.click(screen.getByRole('tab', { name: 'Vizualizare pe zi' }));
+
+    expect(await screen.findByRole('button', { name: 'Ziua următoare' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Interval 15:00:00 - 15:30:00' }));
+    expect(await screen.findByText(/miercuri, 11 noiembrie, 15:00 – 15:30/)).toBeVisible();
+  });
+
+  it('pe lună, un click pe zi deschide ziua respectivă', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ResourceWeekCalendar resourceId={7} selectable />);
+    await screen.findByText('Rezervarea ta', { selector: '[class*="Event"] *' });
+
+    await user.click(screen.getByRole('tab', { name: 'Vizualizare pe lună' }));
+    expect(await screen.findByRole('button', { name: 'Luna următoare' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Noiembrie 13, 2026' }));
+
+    expect(await screen.findByRole('button', { name: 'Ziua următoare' })).toBeVisible();
+    expect(screen.getByText('Noiembrie 13, 2026')).toBeVisible();
+  });
+});

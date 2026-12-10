@@ -52,6 +52,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'calendar',
+            lazy: async () => ({
+              Component: (await import('./features/reservations/LabCalendarPage')).LabCalendarPage,
+            }),
+          },
+          {
             path: 'reservations',
             lazy: async () => ({
               Component: (await import('./features/reservations/MyReservationsPage'))

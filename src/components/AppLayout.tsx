@@ -15,6 +15,7 @@ type LinkAudience = 'all' | 'reservations' | 'resourceManagers';
 const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
   { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
   { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
+  { to: '/calendar', label: 'Calendar laborator', audience: 'all', cy: 'nav-lab-calendar' },
   {
     to: '/reservations',
     label: 'Rezervările mele',
