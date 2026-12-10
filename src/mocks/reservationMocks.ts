@@ -10,6 +10,7 @@ import type {
   ReservationSummaryPage,
 } from '../api/types';
 import {
+  allApprovals,
   allReservations,
   currentUser,
   findReservation,
@@ -17,7 +18,7 @@ import {
   userRef,
 } from './mockDb';
 import { SEED_RESOURCES } from './seedData';
-import { SEED_APPROVALS, type SeedReservation } from './seedReservations';
+import type { SeedReservation } from './seedReservations';
 import { SEED_PROJECTS, SEED_TEAMS } from './seedTeams';
 
 /** Rezultatul unei operații: valoarea sau eroarea `application/problem+json`. */
@@ -97,16 +98,16 @@ export function toReservation(reservation: SeedReservation): Reservation {
               reservation.cancelledById === null ? null : userRef(reservation.cancelledById),
             reason: reservation.cancelReason,
           },
-    approvals: SEED_APPROVALS.filter((item) => item.reservationId === reservation.id).map(
-      ({ id, stage, decision, approverId, decidedAt, comment }) => ({
+    approvals: allApprovals()
+      .filter((item) => item.reservationId === reservation.id)
+      .map(({ id, stage, decision, approverId, decidedAt, comment }) => ({
         id,
         stage,
         decision,
         approver: userRef(approverId),
         decidedAt,
         comment,
-      }),
-    ),
+      })),
   };
 }
 
