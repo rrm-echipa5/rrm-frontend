@@ -34,26 +34,35 @@ beforeEach(() => {
 });
 
 describe('AppLayout', () => {
-  it('arată „Rezervările mele” unui student, fără „Resurse”', async () => {
+  it('arată „Rezervările mele” unui student, fără „Resurse” și fără „Aprobări”', async () => {
     signInAs(3);
     renderLayout();
 
     expect(await screen.findByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Aprobări' })).not.toBeInTheDocument();
   });
 
   it.each([
-    [1, 'Elena Marin · Administrator de sistem'],
-    [4, 'Mihai Ionescu · Administrator resursă'],
-  ])('administratorul %s vede „Resurse”, nu „Rezervările mele”', async (userId, label) => {
-    signInAs(userId);
-    renderLayout();
+    [1, 'Elena Marin · Administrator de sistem', false],
+    [4, 'Mihai Ionescu · Administrator resursă', true],
+  ])(
+    'administratorul %s vede „Resurse”, nu „Rezervările mele”',
+    async (userId, label, seesApprovals) => {
+      signInAs(userId);
+      renderLayout();
 
-    expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
-  });
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+      if (seesApprovals) {
+        expect(screen.getByRole('link', { name: 'Aprobări' })).toBeInTheDocument();
+      } else {
+        expect(screen.queryByRole('link', { name: 'Aprobări' })).not.toBeInTheDocument();
+      }
+    },
+  );
 
   it('doar administratorul de sistem vede „Utilizatori” și „Setări”', async () => {
     signInAs(1);
@@ -73,12 +82,13 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: 'Setări' })).not.toBeInTheDocument();
   });
 
-  it('cercetătorul vede „Rezervările mele”, fără „Resurse”', async () => {
+  it('cercetătorul vede „Rezervările mele” și „Aprobări”, fără „Resurse”', async () => {
     signInAs(2);
     renderLayout();
 
     expect(await screen.findByText('Andrei Rusu · Cercetător')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Aprobări' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
   });
 
