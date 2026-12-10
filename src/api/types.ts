@@ -372,3 +372,47 @@ export interface AlternativeSlot {
   /** `true` pentru aceeași resursă, `false` pentru o resursă similară. */
   sameResource: boolean;
 }
+
+/** Activitatea solicitantului (`MyActivity`), doar pentru `STUDENT` și `RESEARCHER`. */
+export interface MyActivity {
+  /** Cel mult 5 rezervări confirmate care nu s-au terminat, în ordinea începerii. */
+  upcomingReservations: ReservationSummary[];
+  /** Cererile proprii `PENDING` și `PENDING_ADMIN`. */
+  pendingRequests: number;
+  projects: ProjectBudget[];
+}
+
+/** Activitatea aprobatorului (`ApproverActivity`): coordonatorii de echipă și `RESOURCE_ADMIN`. */
+export interface ApproverActivity {
+  awaitingMyDecision: number;
+  /** Resursele administrate de utilizator aflate în mentenanță. */
+  resourcesInMaintenance: ResourceRef[];
+}
+
+/** Numărul resurselor pe stare (`ResourceCounts`). */
+export interface ResourceCounts {
+  active: number;
+  maintenance: number;
+  faulty: number;
+}
+
+/** Cifrele generale (`SystemOverview`), doar pentru `SYSTEM_ADMIN`. */
+export interface SystemOverview {
+  activeUsers: number;
+  resourcesByStatus: ResourceCounts;
+  /** Rezervările care încep în săptămâna curentă, fără cele respinse și anulate. */
+  reservationsThisWeek: number;
+}
+
+/**
+ * Rezumatul paginii de start (`DashboardSummary`, `GET /users/me/dashboard`). Secțiunile care nu
+ * sunt pentru rolul utilizatorului vin `null`.
+ */
+export interface DashboardSummary {
+  role: Role;
+  generatedAt: string;
+  unreadNotifications: number;
+  myActivity: MyActivity | null;
+  approvals: ApproverActivity | null;
+  system: SystemOverview | null;
+}
