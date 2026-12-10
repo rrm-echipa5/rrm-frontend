@@ -2,6 +2,7 @@
 // aceleași reguli și mesaje ca rrm-backend (KAN-77, KAN-78).
 
 import type {
+  CheckInMethod,
   Problem,
   Reservation,
   ReservationStatus,
@@ -28,6 +29,7 @@ const TITLES: Record<number, string> = {
   403: 'Forbidden',
   404: 'Not Found',
   409: 'Conflict',
+  422: 'Unprocessable Entity',
 };
 
 /** O eroare cu titlul standard al codului HTTP. */
@@ -230,4 +232,63 @@ export function cancelReservation(
   };
   replaceReservation(cancelled);
   return { ok: true, value: toReservation(cancelled) };
+}
+
+/** `POST /reservations/{id}/check-in`: doar solicitantul, pe o rezervare `CONFIRMED`. */
+export function checkInReservationMock(
+  reservationId: number,
+  method: CheckInMethod,
+  qrCode: string | null,
+  now: Date,
+): MockResult<Reservation> {
+  const found = findOrFail(reservationId);
+  if (!found.ok) {
+    return found;
+  }
+  if (found.value.requesterId !== currentUser().id) {
+    return fail(403, 'ACCESS_DENIED', 'Doar solicitantul poate face check-in.');
+  }
+  if (found.value.status !== 'CONFIRMED') {
+    return fail(
+      409,
+      'INVALID_STATE',
+      `Rezervarea are statusul ${found.value.status} și nu acceptă check-in.`,
+    );
+  }
+  const seedRes = SEED_RESOURCES.find((item) => item.id === found.value.resourceId);
+  if (method === 'QR' && (qrCode === null || seedRes?.checkInQrCode !== qrCode.trim())) {
+    return fail(422, 'INVALID_QR_CODE', 'Codul QR nu corespunde resursei rezervate.');
+  }
+  const updated: SeedReservation = {
+    ...found.value,
+    status: 'IN_PROGRESS',
+    checkInAt: now.toISOString(),
+  };
+  replaceReservation(updated);
+  return { ok: true, value: toReservation(updated) };
+}
+
+/** `POST /reservations/{id}/check-out`: doar solicitantul, pe o rezervare `IN_PROGRESS`. */
+export function checkOutReservationMock(reservationId: number, now: Date): MockResult<Reservation> {
+  const found = findOrFail(reservationId);
+  if (!found.ok) {
+    return found;
+  }
+  if (found.value.requesterId !== currentUser().id) {
+    return fail(403, 'ACCESS_DENIED', 'Doar solicitantul poate face check-out.');
+  }
+  if (found.value.status !== 'IN_PROGRESS') {
+    return fail(
+      409,
+      'INVALID_STATE',
+      `Rezervarea are statusul ${found.value.status} și nu acceptă check-out.`,
+    );
+  }
+  const updated: SeedReservation = {
+    ...found.value,
+    status: 'COMPLETED',
+    checkOutAt: now.toISOString(),
+  };
+  replaceReservation(updated);
+  return { ok: true, value: toReservation(updated) };
 }

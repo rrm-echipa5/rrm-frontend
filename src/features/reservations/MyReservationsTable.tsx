@@ -5,66 +5,110 @@ import type { ReservationSummary } from '../../api/types';
 import { formatTimeRange } from '../resources/formatters';
 import { CANCELLABLE_STATUSES, RESERVATION_STATUS_BADGES } from './reservationLabels';
 
+interface RowActionsProps {
+  reservation: ReservationSummary;
+  onOpen: (reservation: ReservationSummary) => void;
+  onCancel: (reservation: ReservationSummary) => void;
+  onCheckIn: (reservation: ReservationSummary) => void;
+  onCheckOut: (reservation: ReservationSummary) => void;
+}
+
+function ReservationRow({
+  reservation,
+  onOpen,
+  onCancel,
+  onCheckIn,
+  onCheckOut,
+}: RowActionsProps): React.JSX.Element {
+  const badge = RESERVATION_STATUS_BADGES[reservation.status];
+  return (
+    <Table.Tr>
+      <Table.Td>
+        <Anchor component={Link} to={`/catalog/${String(reservation.resource.id)}`} fw={500}>
+          {reservation.resource.name}
+        </Anchor>
+      </Table.Td>
+      <Table.Td>{formatTimeRange(reservation.start, reservation.end)}</Table.Td>
+      <Table.Td>{reservation.project.title}</Table.Td>
+      <Table.Td>
+        {/* `max-content`: celula nu mai taie „Anulată automat” la lățimea obișnuită a ferestrei. */}
+        <Badge color={badge.color} variant="light" miw="max-content">
+          {badge.label}
+        </Badge>
+      </Table.Td>
+      <Table.Td>
+        <Group gap="xs" wrap="nowrap" justify="flex-end">
+          <Button
+            size="xs"
+            variant="default"
+            aria-label={`Detalii rezervarea ${String(reservation.id)}`}
+            onClick={() => {
+              onOpen(reservation);
+            }}
+          >
+            Detalii
+          </Button>
+          {reservation.status === 'CONFIRMED' && (
+            <Button
+              size="xs"
+              color="teal"
+              variant="light"
+              aria-label={`Check-in rezervarea ${String(reservation.id)}`}
+              onClick={() => {
+                onCheckIn(reservation);
+              }}
+            >
+              Check-in
+            </Button>
+          )}
+          {reservation.status === 'IN_PROGRESS' && (
+            <Button
+              size="xs"
+              color="blue"
+              variant="light"
+              aria-label={`Check-out rezervarea ${String(reservation.id)}`}
+              onClick={() => {
+                onCheckOut(reservation);
+              }}
+            >
+              Check-out
+            </Button>
+          )}
+          {CANCELLABLE_STATUSES.includes(reservation.status) && (
+            <Button
+              size="xs"
+              color="red"
+              variant="light"
+              aria-label={`Anulează rezervarea ${String(reservation.id)}`}
+              onClick={() => {
+                onCancel(reservation);
+              }}
+            >
+              Anulează
+            </Button>
+          )}
+        </Group>
+      </Table.Td>
+    </Table.Tr>
+  );
+}
+
 interface MyReservationsTableProps {
   reservations: ReservationSummary[];
   onOpen: (reservation: ReservationSummary) => void;
   onCancel: (reservation: ReservationSummary) => void;
+  onCheckIn: (reservation: ReservationSummary) => void;
+  onCheckOut: (reservation: ReservationSummary) => void;
 }
 
-/** Tabelul „Rezervările mele”, cu statusul colorat, detaliile și anularea pe fiecare rând. */
+/** Tabelul „Rezervările mele”, cu statusul colorat, detaliile, check-in/out și anularea. */
 export function MyReservationsTable({
   reservations,
   onOpen,
   onCancel,
+  onCheckIn,
+  onCheckOut,
 }: MyReservationsTableProps): React.JSX.Element {
-  const rows = reservations.map((reservation) => {
-    const badge = RESERVATION_STATUS_BADGES[reservation.status];
-    return (
-      <Table.Tr key={reservation.id}>
-        <Table.Td>
-          <Anchor component={Link} to={`/catalog/${String(reservation.resource.id)}`} fw={500}>
-            {reservation.resource.name}
-          </Anchor>
-        </Table.Td>
-        <Table.Td>{formatTimeRange(reservation.start, reservation.end)}</Table.Td>
-        <Table.Td>{reservation.project.title}</Table.Td>
-        <Table.Td>
-          {/* `max-content`: celula nu mai taie „Anulată automat” la lățimea obișnuită a ferestrei. */}
-          <Badge color={badge.color} variant="light" miw="max-content">
-            {badge.label}
-          </Badge>
-        </Table.Td>
-        <Table.Td>
-          <Group gap="xs" wrap="nowrap" justify="flex-end">
-            <Button
-              size="xs"
-              variant="default"
-              aria-label={`Detalii rezervarea ${String(reservation.id)}`}
-              onClick={() => {
-                onOpen(reservation);
-              }}
-            >
-              Detalii
-            </Button>
-            {CANCELLABLE_STATUSES.includes(reservation.status) && (
-              <Button
-                size="xs"
-                color="red"
-                variant="light"
-                aria-label={`Anulează rezervarea ${String(reservation.id)}`}
-                onClick={() => {
-                  onCancel(reservation);
-                }}
-              >
-                Anulează
-              </Button>
-            )}
-          </Group>
-        </Table.Td>
-      </Table.Tr>
-    );
-  });
-
   return (
     <Table.ScrollContainer minWidth={760}>
       <Table verticalSpacing="sm" highlightOnHover>
@@ -81,7 +125,18 @@ export function MyReservationsTable({
             </Table.Th>
           </Table.Tr>
         </Table.Thead>
-        <Table.Tbody>{rows}</Table.Tbody>
+        <Table.Tbody>
+          {reservations.map((reservation) => (
+            <ReservationRow
+              key={reservation.id}
+              reservation={reservation}
+              onOpen={onOpen}
+              onCancel={onCancel}
+              onCheckIn={onCheckIn}
+              onCheckOut={onCheckOut}
+            />
+          ))}
+        </Table.Tbody>
       </Table>
     </Table.ScrollContainer>
   );
