@@ -372,3 +372,5 @@ export interface AlternativeSlot {
   /** `true` pentru aceeași resursă, `false` pentru o resursă similară. */
   sameResource: boolean;
 }
+
+export type * from './teamTypes';
