@@ -26,6 +26,8 @@ interface ReservationDetailsDrawerProps {
   reservationId: number | null;
   onClose: () => void;
   onCancel: (reservation: ReservationSummary) => void;
+  onCheckIn: (reservation: ReservationSummary) => void;
+  onCheckOut: (reservation: ReservationSummary) => void;
 }
 
 function hoursLabel(hours: number): string {
@@ -35,9 +37,13 @@ function hoursLabel(hours: number): string {
 function ReservationDetails({
   reservation,
   onCancel,
+  onCheckIn,
+  onCheckOut,
 }: {
   reservation: Reservation;
   onCancel: (reservation: ReservationSummary) => void;
+  onCheckIn: (reservation: ReservationSummary) => void;
+  onCheckOut: (reservation: ReservationSummary) => void;
 }): React.JSX.Element {
   const badge = RESERVATION_STATUS_BADGES[reservation.status];
   return (
@@ -70,6 +76,28 @@ function ReservationDetails({
       </div>
       <Title order={5}>Istoricul cererii</Title>
       <ReservationHistory reservation={reservation} />
+      {reservation.status === 'CONFIRMED' && (
+        <Button
+          color="teal"
+          variant="light"
+          onClick={() => {
+            onCheckIn(reservation);
+          }}
+        >
+          Check-in
+        </Button>
+      )}
+      {reservation.status === 'IN_PROGRESS' && (
+        <Button
+          color="blue"
+          variant="light"
+          onClick={() => {
+            onCheckOut(reservation);
+          }}
+        >
+          Check-out
+        </Button>
+      )}
       {CANCELLABLE_STATUSES.includes(reservation.status) && (
         <Button
           color="red"
@@ -90,6 +118,8 @@ export function ReservationDetailsDrawer({
   reservationId,
   onClose,
   onCancel,
+  onCheckIn,
+  onCheckOut,
 }: ReservationDetailsDrawerProps): React.JSX.Element {
   const reservation = useReservation(reservationId);
   return (
@@ -110,7 +140,12 @@ export function ReservationDetailsDrawer({
         </Alert>
       )}
       {reservation.data && (
-        <ReservationDetails reservation={reservation.data} onCancel={onCancel} />
+        <ReservationDetails
+          reservation={reservation.data}
+          onCancel={onCancel}
+          onCheckIn={onCheckIn}
+          onCheckOut={onCheckOut}
+        />
       )}
     </Drawer>
   );

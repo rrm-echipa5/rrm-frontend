@@ -2,12 +2,13 @@ import { Anchor, Badge, Button, Card, Group, Stack, Text } from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
 import { Link } from 'react-router';
 
-import type { NotificationItem } from '../../api/types';
+import type { NotificationItem, Role } from '../../api/types';
 import { formatDateTime } from '../resources/formatters';
 import { notificationTarget, notificationTypeBadge } from './notificationLabels';
 
 interface NotificationsListProps {
   items: NotificationItem[];
+  role: Role | null;
   markingId: number | null;
   onMarkRead: (id: number) => void;
 }
@@ -15,6 +16,7 @@ interface NotificationsListProps {
 /** Lista de notificări cu marcaj vizual pentru necitite, acțiune de citire și navigare. */
 export function NotificationsList({
   items,
+  role,
   markingId,
   onMarkRead,
 }: NotificationsListProps): React.JSX.Element {
@@ -23,7 +25,7 @@ export function NotificationsList({
       {items.map((item) => {
         const unread = item.readAt === null;
         const badge = notificationTypeBadge(item.type);
-        const target = notificationTarget(item);
+        const target = notificationTarget(item, role);
         return (
           <Card
             key={item.id}

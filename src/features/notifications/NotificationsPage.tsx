@@ -13,7 +13,9 @@ import {
 import { IconChecks } from '@tabler/icons-react';
 import { useState } from 'react';
 
+import type { Role } from '../../api/types';
 import { errorMessage } from '../resources/resourceFormSchema';
+import { useCurrentUser } from '../users/useCurrentUser';
 import { NotificationsList } from './NotificationsList';
 import {
   useMarkAllNotificationsRead,
@@ -25,6 +27,7 @@ const PAGE_SIZE = 10;
 
 interface ContentProps {
   state: ReturnType<typeof useMyNotifications>;
+  role: Role | null;
   unreadOnly: boolean;
   markingId: number | null;
   onMarkRead: (id: number) => void;
@@ -32,6 +35,7 @@ interface ContentProps {
 
 function NotificationsContent({
   state,
+  role,
   unreadOnly,
   markingId,
   onMarkRead,
@@ -58,7 +62,12 @@ function NotificationsContent({
     );
   }
   return (
-    <NotificationsList items={state.data.content} markingId={markingId} onMarkRead={onMarkRead} />
+    <NotificationsList
+      items={state.data.content}
+      role={role}
+      markingId={markingId}
+      onMarkRead={onMarkRead}
+    />
   );
 }
 
@@ -66,6 +75,7 @@ function NotificationsContent({
 export function NotificationsPage(): React.JSX.Element {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const currentUser = useCurrentUser();
   const query = useMyNotifications({ unreadOnly, page: page - 1, size: PAGE_SIZE });
   const markOne = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
@@ -107,6 +117,7 @@ export function NotificationsPage(): React.JSX.Element {
       </Group>
       <NotificationsContent
         state={query}
+        role={currentUser.data?.role ?? null}
         unreadOnly={unreadOnly}
         markingId={markOne.isPending ? markOne.variables : null}
         onMarkRead={(id) => {

@@ -343,6 +343,15 @@ export interface CancelReservationRequest {
   reason?: string;
 }
 
+/** Metoda de check-in (`CheckInMethod`). */
+export type CheckInMethod = 'WEB' | 'QR';
+
+/** Corpul check-in-ului (`CheckInRequest`); `qrCode` e obligatoriu pentru metoda `QR`. */
+export interface CheckInRequest {
+  method: CheckInMethod;
+  qrCode?: string;
+}
+
 /** Proiectul utilizatorului, cu bugetul de ore (`ProjectBudget`, `GET /users/me/projects`). */
 export interface ProjectBudget {
   id: number;
@@ -373,21 +382,48 @@ export interface AlternativeSlot {
   sameResource: boolean;
 }
 
-/** O notificare in-app a utilizatorului curent (`Notification`). */
-export interface NotificationItem {
-  id: number;
-  type: string;
-  title: string;
-  body: string;
-  reservationId: number | null;
-  maintenanceId: number | null;
-  createdAt: string;
-  readAt: string | null;
+/** Activitatea solicitantului (`MyActivity`), doar pentru `STUDENT` și `RESEARCHER`. */
+export interface MyActivity {
+  /** Cel mult 5 rezervări confirmate care nu s-au terminat, în ordinea începerii. */
+  upcomingReservations: ReservationSummary[];
+  /** Cererile proprii `PENDING` și `PENDING_ADMIN`. */
+  pendingRequests: number;
+  projects: ProjectBudget[];
 }
 
-/** O pagină de notificări, cu numărul total al celor necitite (`NotificationPage`). */
-export interface NotificationPage {
-  content: NotificationItem[];
-  page: PageMeta;
-  unreadCount: number;
+/** Activitatea aprobatorului (`ApproverActivity`): coordonatorii de echipă și `RESOURCE_ADMIN`. */
+export interface ApproverActivity {
+  awaitingMyDecision: number;
+  /** Resursele administrate de utilizator aflate în mentenanță. */
+  resourcesInMaintenance: ResourceRef[];
 }
+
+/** Numărul resurselor pe stare (`ResourceCounts`). */
+export interface ResourceCounts {
+  active: number;
+  maintenance: number;
+  faulty: number;
+}
+
+/** Cifrele generale (`SystemOverview`), doar pentru `SYSTEM_ADMIN`. */
+export interface SystemOverview {
+  activeUsers: number;
+  resourcesByStatus: ResourceCounts;
+  /** Rezervările care încep în săptămâna curentă, fără cele respinse și anulate. */
+  reservationsThisWeek: number;
+}
+
+/**
+ * Rezumatul paginii de start (`DashboardSummary`, `GET /users/me/dashboard`). Secțiunile care nu
+ * sunt pentru rolul utilizatorului vin `null`.
+ */
+export interface DashboardSummary {
+  role: Role;
+  generatedAt: string;
+  unreadNotifications: number;
+  myActivity: MyActivity | null;
+  approvals: ApproverActivity | null;
+  system: SystemOverview | null;
+}
+
+export * from './notificationTypes';
