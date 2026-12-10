@@ -240,6 +240,16 @@ describe('ResourcesPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('numele resursei duce administratorul la regulile și certificările ei', async () => {
+      mockApi([...CATALOG_ROUTES, asRole('SYSTEM_ADMIN')]);
+      renderWithProviders(<ResourcesPage />);
+
+      expect(await screen.findByRole('link', { name: 'Microscop electronic SEM' })).toHaveAttribute(
+        'href',
+        '/resources/7',
+      );
+    });
+
     it('administratorul de sistem vede și butonul de ștergere', async () => {
       mockApi([...CATALOG_ROUTES, asRole('SYSTEM_ADMIN')]);
       renderWithProviders(<ResourcesPage />);
