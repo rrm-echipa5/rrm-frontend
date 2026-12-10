@@ -25,7 +25,7 @@ interface ResourceFormSubmit {
 export function useResourceFormSubmit(
   form: UseFormReturn<ResourceFormValues>,
   resource: ResourceDetail | null,
-  onDone: () => void,
+  onDone: (saved: ResourceDetail) => void,
 ): ResourceFormSubmit {
   const save = useSaveResource(resource?.id ?? null);
 
@@ -50,7 +50,7 @@ export function useResourceFormSubmit(
           color: 'green',
           message: `Resursa „${saved.name}” a fost ${action}.`,
         });
-        onDone();
+        onDone(saved);
       },
       onError: showServerErrors,
     });
