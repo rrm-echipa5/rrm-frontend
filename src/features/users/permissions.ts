@@ -49,3 +49,11 @@ export function canEditResource(
 export function canReserve(role: Role | null): boolean {
   return role === null || role === 'STUDENT' || role === 'RESEARCHER';
 }
+
+/**
+ * Dacă rolul poate aproba cereri de rezervare (`GET /approval-requests`): coordonatorii de echipă
+ * (`RESEARCHER`) și administratorii de resurse (`RESOURCE_ADMIN`).
+ */
+export function canApprove(role: Role | null): boolean {
+  return role === 'RESEARCHER' || role === 'RESOURCE_ADMIN';
+}
