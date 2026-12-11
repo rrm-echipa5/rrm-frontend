@@ -70,6 +70,13 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'notifications',
+            lazy: async () => ({
+              Component: (await import('./features/notifications/NotificationsPage'))
+                .NotificationsPage,
+            }),
+          },
+          {
             element: <RequireRole roles={APPROVER_ROLES} />,
             children: [
               {
