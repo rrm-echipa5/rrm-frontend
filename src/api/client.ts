@@ -53,7 +53,9 @@ async function send(
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  if (init.body !== undefined) {
+  // Pentru `FormData` (încărcarea fișierelor) browserul pune singur `multipart/form-data`, cu
+  // separatorul dintre câmpuri; un `Content-Type` scris de mână l-ar pierde.
+  if (init.body !== undefined && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   if (accessToken !== null) {
@@ -134,6 +136,22 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+/**
+ * Descarcă un fișier de la API (de exemplu un manual PDF), cu token-ul sesiunii. Un `<a href>` sau
+ * un `<img src>` simplu nu trimite antetul `Authorization`, deci ar primi 401.
+ *
+ * @param url Calea completă din API, ca `ResourceFile.url` (`/api/resources/7/files/12`).
+ * @throws ApiError dacă serverul răspunde cu o eroare sau nu poate fi contactat.
+ */
+export async function apiDownload(url: string): Promise<Blob> {
+  const path = url.startsWith(API_BASE_URL) ? url.slice(API_BASE_URL.length) : url;
+  const response = await sendWithSession(path, {});
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response.blob();
 }
 
 /** `GET /api/health`: starea serverului și a bazei de date. */
