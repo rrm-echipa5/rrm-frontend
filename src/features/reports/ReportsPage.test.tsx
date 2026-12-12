@@ -10,6 +10,21 @@ import type {
 import { jsonResponse, renderWithProviders } from '../../test/render';
 import { ReportsPage } from './ReportsPage';
 
+// jsdom nu calculează dimensiuni, deci graficul real (recharts) ar avea 0 px și ar scrie avertismente.
+// Mock-ul arată doar etichetele și valorile primite, ca testul să verifice datele graficului.
+vi.mock('@mantine/charts', () => {
+  function FakeBarChart({ data }: { data: { week: string; bookedHours: number }[] }) {
+    return (
+      <ul data-cy="usage-chart">
+        {data.map((point) => (
+          <li key={point.week}>{`${point.week}: ${String(point.bookedHours)}`}</li>
+        ))}
+      </ul>
+    );
+  }
+  return { BarChart: FakeBarChart };
+});
+
 const FROM = '2026-11-01T00:00:00+02:00';
 const TO = '2026-12-01T00:00:00+02:00';
 
@@ -181,6 +196,11 @@ describe('ReportsPage', () => {
     expect(within(table).getByText('14,5 h')).toBeInTheDocument();
     expect(within(table).getByText(/^1 din 4 \(25\s?%\)$/)).toBeInTheDocument();
     expect(screen.getByText('Perioada: 01.11.2026 – 30.11.2026')).toBeInTheDocument();
+    expect(
+      within(element('usage-chart'))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['săpt. 02.11: 6', 'săpt. 16.11: 8.5']);
     expect(await screen.findByText('Laboratorul de Nanomateriale')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: /Nanostructuri.*100% din buget/ }),
