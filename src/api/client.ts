@@ -136,6 +136,34 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   return (await response.json()) as T;
 }
 
+/** Un fișier descărcat din API, cu numele dat de server. */
+export interface DownloadedFile {
+  blob: Blob;
+  filename: string;
+}
+
+/** Numele din `Content-Disposition: attachment; filename="..."`, dacă serverul l-a trimis. */
+export function filenameFromDisposition(header: string | null): string | null {
+  const match = header === null ? null : /filename="?([^";]+)"?/i.exec(header);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Descarcă un fișier (de exemplu exportul unui raport) cu token-ul sesiunii. Un link simplu nu ar
+ * trimite antetul `Authorization`, de aceea fișierul vine prin `fetch`, cu aceeași reînnoire a
+ * token-ului ca `apiRequest`.
+ *
+ * @throws ApiError dacă serverul răspunde cu o eroare sau nu poate fi contactat.
+ */
+export async function apiDownload(path: string, fallbackName: string): Promise<DownloadedFile> {
+  const response = await sendWithSession(path, {});
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const filename = filenameFromDisposition(response.headers.get('Content-Disposition'));
+  return { blob: await response.blob(), filename: filename ?? fallbackName };
+}
+
 /** `GET /api/health`: starea serverului și a bazei de date. */
 export function getHealth(): Promise<HealthStatus> {
   return apiRequest<HealthStatus>('/health');

@@ -1,5 +1,13 @@
 import type { CurrentUser } from '../../api/types';
-import { canApprove, canEditResource, canReserve, resourcePermissions } from './permissions';
+import {
+  canApprove,
+  canEditResource,
+  canReserve,
+  canViewProjectHours,
+  canViewReports,
+  isTeamCoordinator,
+  resourcePermissions,
+} from './permissions';
 
 function user(id: number, role: CurrentUser['role']): CurrentUser {
   return { id, name: 'Test', email: 'test@usv.ro', role, twoFactorEnabled: false, teams: [] };
@@ -61,5 +69,42 @@ describe('canApprove', () => {
     expect(canApprove('RESOURCE_ADMIN')).toBe(true);
     expect(canApprove('SYSTEM_ADMIN')).toBe(false);
     expect(canApprove(null)).toBe(false);
+  });
+});
+
+describe('rapoartele (KAN-223)', () => {
+  const coordinator: CurrentUser = {
+    ...user(2, 'RESEARCHER'),
+    teams: [
+      { id: 1, name: 'Nanomateriale', coordinator: { id: 2, name: 'Andrei Rusu' } },
+      { id: 2, name: 'Calcul', coordinator: { id: 6, name: 'Radu Stan' } },
+    ],
+  };
+  const member: CurrentUser = {
+    ...user(6, 'RESEARCHER'),
+    teams: [{ id: 1, name: 'Nanomateriale', coordinator: { id: 2, name: 'Andrei Rusu' } }],
+  };
+
+  it('coordonatorul e cercetătorul care conduce o echipă, nu orice membru', () => {
+    expect(isTeamCoordinator(coordinator)).toBe(true);
+    expect(isTeamCoordinator(member)).toBe(false);
+    expect(isTeamCoordinator({ ...coordinator, role: 'STUDENT' })).toBe(false);
+    expect(isTeamCoordinator(undefined)).toBe(false);
+  });
+
+  it('pagina e pentru administratori și coordonatori', () => {
+    expect(canViewReports(user(1, 'SYSTEM_ADMIN'))).toBe(true);
+    expect(canViewReports(user(4, 'RESOURCE_ADMIN'))).toBe(true);
+    expect(canViewReports(coordinator)).toBe(true);
+    expect(canViewReports(member)).toBe(false);
+    expect(canViewReports(user(3, 'STUDENT'))).toBe(false);
+    expect(canViewReports(undefined)).toBe(false);
+  });
+
+  it('orele pe proiecte nu sunt pentru administratorii de resurse', () => {
+    expect(canViewProjectHours(user(1, 'SYSTEM_ADMIN'))).toBe(true);
+    expect(canViewProjectHours(coordinator)).toBe(true);
+    expect(canViewProjectHours(user(4, 'RESOURCE_ADMIN'))).toBe(false);
+    expect(canViewProjectHours(member)).toBe(false);
   });
 });
