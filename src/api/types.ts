@@ -429,3 +429,4 @@ export interface DashboardSummary {
 export type * from './adminTypes';
 export * from './approvalTypes';
 export * from './notificationTypes';
+export type * from './reportTypes';

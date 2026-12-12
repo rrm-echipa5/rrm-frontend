@@ -9,6 +9,7 @@ import { resourceCalendar } from './calendarMocks';
 import { dashboardHandlers } from './dashboardMocks';
 import { catalogMoment } from './mockClock';
 import { notificationHandlers } from './notificationHandlers';
+import { reportHandlers } from './reportMocks';
 import { requestHandlers } from './requestHandlers';
 import { reservationHandlers } from './reservationHandlers';
 import { catalogPage, type CatalogQuery, myCertifications, resourceDetail } from './resourceMocks';
@@ -211,4 +212,6 @@ export const handlers = [
   ...dashboardHandlers,
 
   ...approvalHandlers,
+
+  ...reportHandlers,
 ];

@@ -77,6 +77,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'reports',
+            lazy: async () => ({
+              Component: (await import('./features/reports/ReportsPage')).ReportsPage,
+            }),
+          },
+          {
             element: <RequireRole roles={APPROVER_ROLES} />,
             children: [
               {
