@@ -9,6 +9,7 @@ import { NotificationBell } from '../features/notifications/NotificationBell';
 import { canApprove, canReserve } from '../features/users/permissions';
 import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
+import { useScrollToTopOnNavigate } from './useScrollToTopOnNavigate';
 
 type LinkAudience = 'all' | 'reservations' | 'approvals' | 'resourceManagers' | 'systemAdmins';
 
@@ -38,6 +39,7 @@ export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useCurrentUser().data;
+  useScrollToTopOnNavigate();
   const role = user?.role ?? null;
   const links = NAV_LINKS.filter(
     (link) =>

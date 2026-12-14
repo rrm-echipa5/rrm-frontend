@@ -66,7 +66,15 @@ export function ResourceWeekCalendar({
   };
 
   return (
-    <Card withBorder padding="lg" id="calendar">
+    <Card
+      withBorder
+      padding="lg"
+      id="calendar"
+      // La derularea la `#calendar`, titlul rămâne sub antetul fix al aplicației (KAN-236).
+      style={{
+        scrollMarginTop: 'calc(var(--app-shell-header-height, 0px) + var(--mantine-spacing-md))',
+      }}
+    >
       <Stack gap="md">
         <Title order={4}>Calendar disponibilitate</Title>
         {calendar.isError && (
