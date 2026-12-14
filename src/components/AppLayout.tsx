@@ -8,16 +8,17 @@ import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { canApprove, canReserve, canViewReports } from '../features/users/permissions';
-import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
+import { RESOURCE_MANAGER_ROLES, ROLE_LABELS, TEAM_ROLES } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
 
 type LinkAudience =
-  'all' | 'reservations' | 'approvals' | 'reports' | 'resourceManagers' | 'systemAdmins';
+  'all' | 'reservations' | 'approvals' | 'teams' | 'reports' | 'resourceManagers' | 'systemAdmins';
 
 /** Legăturile din meniu și cui îi sunt afișate. */
 const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
   { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
   { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
+  { to: '/calendar', label: 'Calendar laborator', audience: 'all', cy: 'nav-lab-calendar' },
   {
     to: '/reservations',
     label: 'Rezervările mele',
@@ -25,6 +26,7 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
     cy: 'nav-reservations',
   },
   { to: '/approvals', label: 'Aprobări', audience: 'approvals', cy: 'nav-approvals' },
+  { to: '/teams', label: 'Echipe', audience: 'teams', cy: 'nav-teams' },
   { to: '/reports', label: 'Rapoarte', audience: 'reports', cy: 'nav-reports' },
   { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
   { to: '/admin/users', label: 'Utilizatori', audience: 'systemAdmins', cy: 'nav-users' },
@@ -36,6 +38,7 @@ const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => bo
   all: () => true,
   reservations: (user) => canReserve(user?.role ?? null),
   approvals: (user) => canApprove(user?.role ?? null),
+  teams: (user) => user !== undefined && TEAM_ROLES.includes(user.role),
   reports: canViewReports,
   resourceManagers: (user) => user !== undefined && RESOURCE_MANAGER_ROLES.includes(user.role),
   systemAdmins: (user) => user?.role === 'SYSTEM_ADMIN',
@@ -44,9 +47,9 @@ const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => bo
 /**
  * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
  * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), „Rapoarte” pentru administratori și coordonatorii de echipă,
- * „Resurse” doar pentru administratorii catalogului, iar „Utilizatori” și „Setări” doar pentru
- * administratorii de sistem.
+ * nu au rezervări proprii), „Echipe” pentru membrii echipelor și `SYSTEM_ADMIN`, „Rapoarte”
+ * pentru administratori și coordonatorii de echipă, „Resurse” doar pentru administratorii
+ * catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
  */
 export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();

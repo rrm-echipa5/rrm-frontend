@@ -17,6 +17,7 @@ import { IconCalendarEvent, IconCalendarPlus } from '@tabler/icons-react';
 import { Link, useLocation, useParams } from 'react-router';
 
 import type { ResourceDetail } from '../../api/types';
+import { labCalendarPath, labOf } from '../reservations/labCalendarApi';
 import { ResourceWeekCalendar } from '../reservations/ResourceWeekCalendar';
 import { canReserve } from '../users/permissions';
 import { useCurrentUser } from '../users/useCurrentUser';
@@ -73,6 +74,7 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
   const reserves = canReserve(useCurrentUser().data?.role ?? null);
   const status = STATUS_BADGES[resource.status];
   const requiredLevel = resource.usageRule.requiredCertificationLevel ?? null;
+  const lab = labOf(resource.location);
 
   return (
     <Stack gap="md" py="md">
@@ -107,6 +109,11 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
           </Stack>
         </Grid.Col>
       </Grid>
+      {lab !== null && (
+        <Anchor component={Link} to={labCalendarPath(lab)} size="sm" data-cy="lab-calendar-link">
+          Vezi calendarul tuturor resurselor din {lab}
+        </Anchor>
+      )}
       <ResourceWeekCalendar
         resourceId={resource.id}
         selectable={reserves && resource.status !== 'FAULTY'}

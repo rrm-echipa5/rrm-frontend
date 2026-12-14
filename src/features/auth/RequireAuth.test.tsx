@@ -4,7 +4,7 @@ import { Route, Routes, useLocation } from 'react-router';
 import { startMockServer } from '../../test/mockServer';
 import { renderWithProviders } from '../../test/render';
 import { RequireAuth, RequireRole } from './RequireAuth';
-import { resetSessionForTests, saveSession } from './session';
+import { clearSession, resetSessionForTests, saveSession } from './session';
 
 startMockServer();
 
@@ -48,6 +48,22 @@ describe('RequireAuth', () => {
 
     expect(await screen.findByText('Pagina de login, după: /catalog?q=sem')).toBeInTheDocument();
     expect(screen.queryByText('Catalogul')).not.toBeInTheDocument();
+  });
+
+  it('ține minte pagina cerută și după expirarea sesiunii', async () => {
+    signInAs(3);
+    clearSession('expired');
+    renderGuarded('/catalog');
+
+    expect(await screen.findByText('Pagina de login, după: /catalog')).toBeInTheDocument();
+  });
+
+  it('nu ține minte pagina după „Ieșire”, ca următorul utilizator să înceapă de la Acasă', async () => {
+    signInAs(3);
+    clearSession('logout');
+    renderGuarded('/catalog');
+
+    expect(await screen.findByText('Pagina de login, după:')).toBeInTheDocument();
   });
 
   it('arată pagina cu sesiune', async () => {

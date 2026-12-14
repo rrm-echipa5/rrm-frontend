@@ -1,4 +1,4 @@
-import { apiDownload, apiRequest, type DownloadedFile } from '../../api/client';
+import { apiDownloadFile, apiRequest, type DownloadedFile } from '../../api/client';
 import type { ProjectHoursReport, ReportExportFormat, ResourceUsageReport } from '../../api/types';
 import type { ReportPeriod } from './reportPeriod';
 
@@ -50,7 +50,7 @@ export function exportReport(
   filters: ReportFilters = {},
 ): Promise<DownloadedFile> {
   const query = reportQuery(period, kind === 'resource-usage' ? filters : {}, format);
-  return apiDownload(`/reports/${kind}?${query}`, `rrm-${kind}.${format}`);
+  return apiDownloadFile(`/reports/${kind}?${query}`, `rrm-${kind}.${format}`);
 }
 
 /** Salvează fișierul descărcat pe calculatorul utilizatorului, printr-un link temporar. */

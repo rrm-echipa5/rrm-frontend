@@ -6,6 +6,7 @@ import {
   APPROVER_ROLES,
   RESOURCE_MANAGER_ROLES,
   SYSTEM_ADMIN_ROLES,
+  TEAM_ROLES,
 } from './features/users/roleLabels';
 
 /**
@@ -56,6 +57,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'calendar',
+            lazy: async () => ({
+              Component: (await import('./features/reservations/LabCalendarPage')).LabCalendarPage,
+            }),
+          },
+          {
             path: 'reservations',
             lazy: async () => ({
               Component: (await import('./features/reservations/MyReservationsPage'))
@@ -95,6 +102,23 @@ export const router = createBrowserRouter([
                 path: 'approvals/:reservationId',
                 lazy: async () => ({
                   Component: (await import('./features/approvals/ApprovalsPage')).ApprovalsPage,
+                }),
+              },
+            ],
+          },
+          {
+            element: <RequireRole roles={TEAM_ROLES} />,
+            children: [
+              {
+                path: 'teams',
+                lazy: async () => ({
+                  Component: (await import('./features/teams/TeamsPage')).TeamsPage,
+                }),
+              },
+              {
+                path: 'teams/:teamId',
+                lazy: async () => ({
+                  Component: (await import('./features/teams/TeamPage')).TeamPage,
                 }),
               },
             ],

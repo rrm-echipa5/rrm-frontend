@@ -1,6 +1,6 @@
 import { resetSessionForTests, saveSession } from '../features/auth/session';
 import { jsonResponse } from '../test/render';
-import { apiDownload, ApiError, filenameFromDisposition } from './client';
+import { apiDownloadFile, ApiError, filenameFromDisposition } from './client';
 
 const TOKENS = {
   accessToken: 'acces-1',
@@ -36,7 +36,7 @@ describe('filenameFromDisposition', () => {
   });
 });
 
-describe('apiDownload', () => {
+describe('apiDownloadFile', () => {
   it('trimite token-ul și întoarce fișierul cu numele de la server', async () => {
     saveSession(TOKENS);
     const fetchMock = vi
@@ -44,7 +44,7 @@ describe('apiDownload', () => {
       .mockResolvedValue(fileResponse('attachment; filename="rrm-utilizare-2026-11.pdf"'));
     vi.stubGlobal('fetch', fetchMock);
 
-    const file = await apiDownload('/reports/resource-usage?format=pdf', 'raport.pdf');
+    const file = await apiDownloadFile('/reports/resource-usage?format=pdf', 'raport.pdf');
 
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer acces-1');
@@ -55,7 +55,7 @@ describe('apiDownload', () => {
   it('folosește numele de rezervă când serverul nu trimite Content-Disposition', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fileResponse(null)));
 
-    const file = await apiDownload('/reports/project-hours?format=pdf', 'raport.pdf');
+    const file = await apiDownloadFile('/reports/project-hours?format=pdf', 'raport.pdf');
 
     expect(file.filename).toBe('raport.pdf');
   });
@@ -69,7 +69,7 @@ describe('apiDownload', () => {
     };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(forbidden, 403)));
 
-    const error = await apiDownload('/reports/resource-usage?format=xlsx', 'r.xlsx').catch(
+    const error = await apiDownloadFile('/reports/resource-usage?format=xlsx', 'r.xlsx').catch(
       (caught: unknown) => caught,
     );
 

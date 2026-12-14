@@ -8,6 +8,7 @@ import {
 
 import type { ApiError } from '../../api/client';
 import type { ProjectBudget, Reservation, ReservationCreateRequest } from '../../api/types';
+import { DASHBOARD_KEY } from '../home/dashboardApi';
 import { createReservation, listMyProjects } from './reservationsApi';
 
 /** Proiectele utilizatorului, pentru alegerea proiectului din al cărui buget se scad orele. */
@@ -32,6 +33,7 @@ export function useCreateReservation(): UseMutationResult<
         queryClient.invalidateQueries({ queryKey: ['reservations'] }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
         queryClient.invalidateQueries({ queryKey: ['projects'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }
