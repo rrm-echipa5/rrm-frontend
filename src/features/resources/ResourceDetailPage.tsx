@@ -14,9 +14,11 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { IconCalendarEvent, IconCalendarPlus } from '@tabler/icons-react';
+import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
 import type { ResourceDetail } from '../../api/types';
+import { labCalendarPath, labOf } from '../reservations/labCalendarApi';
 import { ResourceWeekCalendar } from '../reservations/ResourceWeekCalendar';
 import { canReserve } from '../users/permissions';
 import { useCurrentUser } from '../users/useCurrentUser';
@@ -73,6 +75,16 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
   const reserves = canReserve(useCurrentUser().data?.role ?? null);
   const status = STATUS_BADGES[resource.status];
   const requiredLevel = resource.usageRule.requiredCertificationLevel ?? null;
+  const lab = labOf(resource.location);
+  const { hash } = useLocation();
+
+  // Linkurile `/catalog/:id#calendar` din aplicație: browserul derulează singur la ancoră doar la
+  // încărcarea paginii, nu și la navigarea din aplicație, când fișa abia s-a încărcat (KAN-236).
+  useEffect(() => {
+    if (hash === '#calendar') {
+      document.getElementById('calendar')?.scrollIntoView({ block: 'start' });
+    }
+  }, [hash]);
 
   return (
     <Stack gap="md" py="md">
@@ -107,6 +119,11 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
           </Stack>
         </Grid.Col>
       </Grid>
+      {lab !== null && (
+        <Anchor component={Link} to={labCalendarPath(lab)} size="sm" data-cy="lab-calendar-link">
+          Vezi calendarul tuturor resurselor din {lab}
+        </Anchor>
+      )}
       <ResourceWeekCalendar
         resourceId={resource.id}
         selectable={reserves && resource.status !== 'FAULTY'}

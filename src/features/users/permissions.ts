@@ -1,7 +1,7 @@
 // Ce acțiuni arată interfața pentru fiecare rol, după secțiunile „Roluri” din rrm-api.yaml.
 // Serverul verifică oricum fiecare cerere; aici doar nu arătăm butoane care ar primi 403.
 
-import type { CurrentUser, ResourceDetail, Role } from '../../api/types';
+import type { CurrentUser, ResourceDetail, Role, TeamDetail } from '../../api/types';
 
 /** Acțiunile din pagina „Resurse” permise rolului curent. */
 export interface ResourcePermissions {
@@ -56,4 +56,51 @@ export function canReserve(role: Role | null): boolean {
  */
 export function canApprove(role: Role | null): boolean {
   return role === 'RESEARCHER' || role === 'RESOURCE_ADMIN';
+}
+
+/** Dacă utilizatorul coordonează cel puțin o echipă (coordonatorul e un `RESEARCHER` din echipă). */
+export function isTeamCoordinator(user: CurrentUser | undefined): boolean {
+  return user?.role === 'RESEARCHER' && user.teams.some((team) => team.coordinator?.id === user.id);
+}
+
+/**
+ * Pagina „Rapoarte” (`GET /reports/resource-usage`): administratorul de sistem, administratorii de
+ * resurse (doar resursele lor) și coordonatorii de echipă (doar rezervările echipelor lor).
+ */
+export function canViewReports(user: CurrentUser | undefined): boolean {
+  return (
+    user?.role === 'SYSTEM_ADMIN' || user?.role === 'RESOURCE_ADMIN' || isTeamCoordinator(user)
+  );
+}
+
+/**
+ * Raportul orelor pe proiecte (`GET /reports/project-hours`): doar administratorul de sistem și
+ * coordonatorii de echipă; pentru administratorii de resurse serverul răspunde cu 403.
+ */
+export function canViewProjectHours(user: CurrentUser | undefined): boolean {
+  return user?.role === 'SYSTEM_ADMIN' || isTeamCoordinator(user);
+}
+
+/**
+ * Dacă rolul vede lista echipelor (`GET /teams`): cercetătorii (echipele lor) și `SYSTEM_ADMIN`
+ * (toate). Studenții își văd echipele din profil (`GET /users/me`).
+ */
+export function canListTeams(role: Role | null): boolean {
+  return role === 'RESEARCHER' || role === 'SYSTEM_ADMIN';
+}
+
+/** Dacă rolul poate crea o echipă (`POST /teams`): un cercetător devine coordonatorul ei. */
+export function canCreateTeam(role: Role | null): boolean {
+  return canListTeams(role);
+}
+
+/**
+ * Dacă utilizatorul administrează echipa (membri și proiecte): coordonatorul ei sau `SYSTEM_ADMIN`.
+ * Ceilalți membri văd pagina, fără butoanele de modificare.
+ */
+export function canManageTeam(
+  user: CurrentUser | undefined,
+  team: Pick<TeamDetail, 'coordinator'>,
+): boolean {
+  return user !== undefined && (user.role === 'SYSTEM_ADMIN' || user.id === team.coordinator.id);
 }

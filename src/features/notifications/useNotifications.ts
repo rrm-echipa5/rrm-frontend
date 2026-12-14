@@ -9,6 +9,7 @@ import {
 
 import type { ApiError } from '../../api/client';
 import type { NotificationItem, NotificationPage } from '../../api/types';
+import { DASHBOARD_KEY } from '../home/dashboardApi';
 import {
   listMyNotifications,
   markAllNotificationsRead,
@@ -49,7 +50,11 @@ export function useMarkNotificationRead(): UseMutationResult<NotificationItem, A
   const queryClient = useQueryClient();
   return useMutation<NotificationItem, ApiError, number>({
     mutationFn: markNotificationRead,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
+      ]),
   });
 }
 
@@ -58,7 +63,11 @@ export function useMarkAllNotificationsRead(): { mutate: () => void; isPending: 
   const queryClient = useQueryClient();
   const mutation = useMutation<undefined, ApiError>({
     mutationFn: markAllNotificationsRead,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
+      ]),
   });
   return {
     mutate: () => {

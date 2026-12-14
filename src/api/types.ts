@@ -18,6 +18,8 @@ export interface Problem {
   errors?: FieldError[];
   /** Doar la `409 SLOT_UNAVAILABLE` (`SlotConflictProblem`): intervalele libere propuse. */
   alternativeSlots?: AlternativeSlot[];
+  /** Mentenanța existentă, la `409 MAINTENANCE_OVERLAP` (`MaintenanceOverlapProblem`). */
+  existingMaintenance?: MaintenanceBlock;
 }
 
 /** Răspunsul `GET /api/health`. */
@@ -428,4 +430,8 @@ export interface DashboardSummary {
 
 export type * from './adminTypes';
 export * from './approvalTypes';
+export type * from './certificationTypes';
+export type * from './maintenanceTypes';
 export * from './notificationTypes';
+export type * from './reportTypes';
+export type * from './teamTypes';

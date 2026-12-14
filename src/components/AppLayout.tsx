@@ -14,20 +14,23 @@ import { IconLogout } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 
-import type { CurrentUser, Role } from '../api/types';
+import type { CurrentUser } from '../api/types';
 import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
 import { NotificationBell } from '../features/notifications/NotificationBell';
-import { canApprove, canReserve } from '../features/users/permissions';
-import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
+import { canApprove, canReserve, canViewReports } from '../features/users/permissions';
+import { RESOURCE_MANAGER_ROLES, ROLE_LABELS, TEAM_ROLES } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
+import { useScrollToTopOnNavigate } from './useScrollToTopOnNavigate';
 
-type LinkAudience = 'all' | 'reservations' | 'approvals' | 'resourceManagers' | 'systemAdmins';
+type LinkAudience =
+  'all' | 'reservations' | 'approvals' | 'teams' | 'reports' | 'resourceManagers' | 'systemAdmins';
 
 /** Legăturile din meniu și cui îi sunt afișate. */
 const NAV_LINKS: readonly { to: string; label: string; audience: LinkAudience; cy: string }[] = [
   { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
   { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
+  { to: '/calendar', label: 'Calendar laborator', audience: 'all', cy: 'nav-lab-calendar' },
   {
     to: '/reservations',
     label: 'Rezervările mele',
@@ -35,6 +38,8 @@ const NAV_LINKS: readonly { to: string; label: string; audience: LinkAudience; c
     cy: 'nav-reservations',
   },
   { to: '/approvals', label: 'Aprobări', audience: 'approvals', cy: 'nav-approvals' },
+  { to: '/teams', label: 'Echipe', audience: 'teams', cy: 'nav-teams' },
+  { to: '/reports', label: 'Rapoarte', audience: 'reports', cy: 'nav-reports' },
   { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
   { to: '/admin/users', label: 'Utilizatori', audience: 'systemAdmins', cy: 'nav-users' },
   { to: '/admin/settings', label: 'Setări', audience: 'systemAdmins', cy: 'nav-settings' },
@@ -42,19 +47,16 @@ const NAV_LINKS: readonly { to: string; label: string; audience: LinkAudience; c
 
 type NavItem = (typeof NAV_LINKS)[number];
 
-/** Legăturile din meniu pentru rolul dat. */
-function linksFor(role: Role | null): NavItem[] {
-  return NAV_LINKS.filter(
-    (link) =>
-      link.audience === 'all' ||
-      (link.audience === 'reservations' && canReserve(role)) ||
-      (link.audience === 'approvals' && canApprove(role)) ||
-      (link.audience === 'resourceManagers' &&
-        role !== null &&
-        RESOURCE_MANAGER_ROLES.includes(role)) ||
-      (link.audience === 'systemAdmins' && role === 'SYSTEM_ADMIN'),
-  );
-}
+/** Cui îi apare fiecare grup de legături, după utilizatorul curent (necunoscut cât se încarcă). */
+const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => boolean> = {
+  all: () => true,
+  reservations: (user) => canReserve(user?.role ?? null),
+  approvals: (user) => canApprove(user?.role ?? null),
+  teams: (user) => user !== undefined && TEAM_ROLES.includes(user.role),
+  reports: canViewReports,
+  resourceManagers: (user) => user !== undefined && RESOURCE_MANAGER_ROLES.includes(user.role),
+  systemAdmins: (user) => user?.role === 'SYSTEM_ADMIN',
+};
 
 /** Clopoțelul, utilizatorul curent (pe ecranele înguste e în panoul lateral) și „Ieșire”. */
 function HeaderActions({
@@ -80,7 +82,14 @@ function HeaderActions({
     <Group gap="lg" wrap="nowrap">
       <NotificationBell enabled={user !== undefined} />
       {wide && user !== undefined && (
-        <Text size="sm" c="dimmed" data-cy="current-user">
+        <Text
+          component={NavLink}
+          to="/profile"
+          size="sm"
+          c="dimmed"
+          title="Profilul meu"
+          data-cy="current-user"
+        >
           {user.name} · {ROLE_LABELS[user.role]}
         </Text>
       )}
@@ -114,7 +123,15 @@ function SideMenu({
     <AppShell.Navbar p="md" component="nav" aria-label="Meniu">
       <Stack gap={4}>
         {user !== undefined && (
-          <Text size="sm" c="dimmed" mb="sm">
+          <Text
+            component={NavLink}
+            to="/profile"
+            size="sm"
+            c="dimmed"
+            mb="sm"
+            title="Profilul meu"
+            onClick={onNavigate}
+          >
             {user.name} · {ROLE_LABELS[user.role]}
           </Text>
         )}
@@ -136,8 +153,9 @@ function SideMenu({
 /**
  * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
  * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), „Resurse” doar pentru administratorii catalogului, iar „Utilizatori”
- * și „Setări” doar pentru administratorii de sistem.
+ * nu au rezervări proprii), „Echipe” pentru membrii echipelor și `SYSTEM_ADMIN`, „Rapoarte”
+ * pentru administratori și coordonatorii de echipă, „Resurse” doar pentru administratorii
+ * catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
  *
  * Sub lățimea `lg` meniul nu mai încape pe un rând lângă titlu: legăturile trec într-un panou
  * lateral deschis din butonul burger, iar antetul rămâne pe un rând (KAN-238).
@@ -147,7 +165,8 @@ export function AppLayout(): React.JSX.Element {
   const [menuOpened, menu] = useDisclosure(false);
   // `lg` din tema Mantine (75em): de aici în sus meniul încape pe un rând în antet.
   const wide = useMediaQuery('(min-width: 75em)', true);
-  const links = linksFor(user?.role ?? null);
+  useScrollToTopOnNavigate();
+  const links = NAV_LINKS.filter((link) => AUDIENCE_RULES[link.audience](user));
 
   return (
     <AppShell
