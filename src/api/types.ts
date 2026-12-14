@@ -433,4 +433,5 @@ export * from './approvalTypes';
 export type * from './certificationTypes';
 export type * from './maintenanceTypes';
 export * from './notificationTypes';
+export type * from './reportTypes';
 export type * from './teamTypes';
