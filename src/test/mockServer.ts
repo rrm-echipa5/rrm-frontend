@@ -1,5 +1,6 @@
 import { setupServer } from 'msw/node';
 
+import { resetAdminMocks } from '../mocks/adminMocks';
 import { handlers } from '../mocks/handlers';
 import { resetMockDb } from '../mocks/mockDb';
 
@@ -17,6 +18,7 @@ export function startMockServer(): void {
   afterEach(() => {
     mockServer.resetHandlers();
     resetMockDb();
+    resetAdminMocks();
   });
   afterAll(() => {
     mockServer.close();
