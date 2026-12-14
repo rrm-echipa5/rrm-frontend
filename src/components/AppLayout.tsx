@@ -1,4 +1,5 @@
 import {
+  Anchor,
   AppShell,
   Burger,
   Button,
@@ -58,6 +59,14 @@ const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => bo
   systemAdmins: (user) => user?.role === 'SYSTEM_ADMIN',
 };
 
+/**
+ * De la `xl` din tema Mantine (88em, 1408 px) meniul încape pe un rând în antet chiar și pentru
+ * administratorul de sistem, care are cele mai multe legături; sub această lățime legăturile trec
+ * în panoul lateral (KAN-238, KAN-241).
+ */
+const WIDE_BREAKPOINT = 'xl';
+const WIDE_QUERY = '(min-width: 88em)';
+
 /** Clopoțelul, utilizatorul curent (pe ecranele înguste e în panoul lateral) și „Ieșire”. */
 function HeaderActions({
   user,
@@ -79,23 +88,33 @@ function HeaderActions({
   });
 
   return (
-    <Group gap="lg" wrap="nowrap">
+    <Group gap="md" wrap="nowrap">
       <NotificationBell enabled={user !== undefined} />
       {wide && user !== undefined && (
-        <Text
+        // Numele și, sub el, rolul: pe două rânduri scurte, ca antetul să rămână pe un rând.
+        <Anchor
           component={NavLink}
           to="/profile"
-          size="sm"
+          underline="never"
           c="dimmed"
           title="Profilul meu"
+          // Cititoarele de ecran citesc „Nume · Rol”, ca în panoul lateral.
+          aria-label={`${user.name} · ${ROLE_LABELS[user.role]}`}
           data-cy="current-user"
+          style={{ whiteSpace: 'nowrap', lineHeight: 1.2 }}
         >
-          {user.name} · {ROLE_LABELS[user.role]}
-        </Text>
+          <Text size="sm" inherit>
+            {user.name}
+          </Text>
+          <Text size="xs" inherit>
+            {ROLE_LABELS[user.role]}
+          </Text>
+        </Anchor>
       )}
       <Button
         variant="subtle"
         size="compact-sm"
+        style={{ flexShrink: 0 }}
         leftSection={<IconLogout size={16} />}
         loading={signOut.isPending}
         onClick={() => {
@@ -109,7 +128,7 @@ function HeaderActions({
   );
 }
 
-/** Panoul lateral cu meniul, pe ecranele înguste (sub `lg`). */
+/** Panoul lateral cu meniul, pe ecranele înguste (sub `xl`). */
 function SideMenu({
   links,
   user,
@@ -157,25 +176,29 @@ function SideMenu({
  * pentru administratori și coordonatorii de echipă, „Resurse” doar pentru administratorii
  * catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
  *
- * Sub lățimea `lg` meniul nu mai încape pe un rând lângă titlu: legăturile trec într-un panou
- * lateral deschis din butonul burger, iar antetul rămâne pe un rând (KAN-238).
+ * Sub lățimea `xl` meniul nu mai încape pe un rând lângă titlu: legăturile trec într-un panou
+ * lateral deschis din butonul burger, iar antetul rămâne pe un rând (KAN-238). Antetul folosește
+ * toată lățimea ferestrei, iar legăturile nu se rup pe două rânduri (KAN-241).
  */
 export function AppLayout(): React.JSX.Element {
   const user = useCurrentUser().data;
   const [menuOpened, menu] = useDisclosure(false);
-  // `lg` din tema Mantine (75em): de aici în sus meniul încape pe un rând în antet.
-  const wide = useMediaQuery('(min-width: 75em)', true);
+  const wide = useMediaQuery(WIDE_QUERY, true);
   useScrollToTopOnNavigate();
   const links = NAV_LINKS.filter((link) => AUDIENCE_RULES[link.audience](user));
 
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={{ width: 260, breakpoint: 'lg', collapsed: { mobile: !menuOpened, desktop: true } }}
+      navbar={{
+        width: 260,
+        breakpoint: WIDE_BREAKPOINT,
+        collapsed: { mobile: !menuOpened, desktop: true },
+      }}
       padding="md"
     >
       <AppShell.Header>
-        <Container size="lg" h="100%">
+        <Container fluid px="lg" h="100%">
           <Group h="100%" justify="space-between" wrap="nowrap">
             <Group gap="sm" wrap="nowrap">
               {!wide && (
@@ -191,9 +214,16 @@ export function AppLayout(): React.JSX.Element {
               </Title>
             </Group>
             {wide && (
-              <Group gap="lg" wrap="nowrap" component="nav">
+              <Group gap="md" wrap="nowrap" component="nav">
                 {links.map((link) => (
-                  <Text key={link.to} component={NavLink} to={link.to} fw={500} data-cy={link.cy}>
+                  <Text
+                    key={link.to}
+                    component={NavLink}
+                    to={link.to}
+                    fw={500}
+                    style={{ whiteSpace: 'nowrap' }}
+                    data-cy={link.cy}
+                  >
                     {link.label}
                   </Text>
                 ))}

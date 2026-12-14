@@ -38,7 +38,8 @@ export default defineConfig({
     baseUrl: 'http://localhost:5173',
     specPattern: 'cypress/e2e/**/*.cy.ts',
     supportFile: false,
-    viewportWidth: 1280,
+    // Un ecran lat, cu meniul în antet: sub 1408 px legăturile trec în panoul lateral (KAN-241).
+    viewportWidth: 1440,
     viewportHeight: 900,
     video: false,
     setupNodeEvents(on) {

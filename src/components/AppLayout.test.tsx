@@ -28,19 +28,32 @@ function renderLayout(): RenderResult {
   );
 }
 
-/** Simulează lățimea ferestrei pentru `useMediaQuery('(min-width: 75em)')` (KAN-238). */
+/** Numele și rolul din antet, pe ecranele late: o legătură spre profil numită „Nume · Rol”. */
+function findCurrentUser(label: string): Promise<HTMLElement> {
+  return screen.findByRole('link', { name: label });
+}
+
+/**
+ * Simulează o fereastră de `width` pixeli pentru `useMediaQuery('(min-width: 88em)')`
+ * (KAN-238, KAN-241); 1em = 16 px.
+ */
+function setScreenWidth(width: number): void {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+    const minEm = /min-width:\s*([\d.]+)em/.exec(query);
+    return {
+      matches: minEm !== null && width >= Number(minEm[1]) * 16,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    } as unknown as MediaQueryList;
+  });
+}
+
+/** Un ecran lat (1920 px) sau unul îngust (1024 px). */
 function setWideScreen(wide: boolean): void {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: wide && query.includes('min-width'),
-        media: query,
-        onchange: null,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
+  setScreenWidth(wide ? 1920 : 1024);
 }
 
 beforeEach(() => {
@@ -68,7 +81,7 @@ describe('AppLayout', () => {
       signInAs(userId);
       renderLayout();
 
-      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(await findCurrentUser(label)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
@@ -93,7 +106,7 @@ describe('AppLayout', () => {
 
     signInAs(4);
     renderLayout();
-    expect(await screen.findByText('Mihai Ionescu · Administrator resursă')).toBeInTheDocument();
+    expect(await findCurrentUser('Mihai Ionescu · Administrator resursă')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Utilizatori' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Setări' })).not.toBeInTheDocument();
   });
@@ -102,7 +115,7 @@ describe('AppLayout', () => {
     signInAs(2);
     renderLayout();
 
-    expect(await screen.findByText('Andrei Rusu · Cercetător')).toBeInTheDocument();
+    expect(await findCurrentUser('Andrei Rusu · Cercetător')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Aprobări' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
@@ -117,7 +130,7 @@ describe('AppLayout', () => {
     signInAs(userId);
     renderLayout();
 
-    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(await findCurrentUser(label)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Echipe' }) !== null).toBe(visible);
   });
 
@@ -125,7 +138,7 @@ describe('AppLayout', () => {
     signInAs(5);
     renderLayout();
 
-    expect(await screen.findByText('Ioana Dumitru · Student')).toBeInTheDocument();
+    expect(await findCurrentUser('Ioana Dumitru · Student')).toBeInTheDocument();
   });
 
   it('pe ecrane înguste, butonul burger deschide meniul și îl închide la navigare', async () => {
@@ -145,6 +158,31 @@ describe('AppLayout', () => {
 
     await user.click(within(menu).getByRole('link', { name: 'Acasă' }));
     expect(screen.queryByRole('navigation', { name: 'Meniu' })).not.toBeInTheDocument();
+  });
+
+  it('la 1300 px meniul administratorului de sistem stă în panoul lateral (KAN-241)', async () => {
+    setScreenWidth(1300);
+    signInAs(1);
+    renderLayout();
+
+    expect(await screen.findByRole('button', { name: 'Deschide meniul' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Utilizatori' })).not.toBeInTheDocument();
+  });
+
+  it('pe ecrane late, legăturile din antet nu se rup pe două rânduri (KAN-241)', async () => {
+    signInAs(1);
+    renderLayout();
+
+    expect(await findCurrentUser('Elena Marin · Administrator de sistem')).toHaveStyle({
+      whiteSpace: 'nowrap',
+    });
+    const links = within(screen.getByRole('banner')).getAllByRole('link', {
+      name: /Catalog resurse|Calendar laborator|Utilizatori|Setări/,
+    });
+    expect(links).toHaveLength(4);
+    for (const link of links) {
+      expect(link).toHaveStyle({ whiteSpace: 'nowrap' });
+    }
   });
 
   it('arată clopoțelul cu numărul de notificări necitite în antet', async () => {
