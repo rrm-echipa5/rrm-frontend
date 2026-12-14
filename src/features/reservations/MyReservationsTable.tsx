@@ -3,7 +3,56 @@ import { Link } from 'react-router';
 
 import type { ReservationSummary } from '../../api/types';
 import { formatTimeRange } from '../resources/formatters';
-import { CANCELLABLE_STATUSES, RESERVATION_STATUS_BADGES } from './reservationLabels';
+import {
+  CANCELLABLE_STATUSES,
+  checkInWindow,
+  RESERVATION_STATUS_BADGES,
+} from './reservationLabels';
+
+const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
+
+/** Rezervarea confirmată începe azi, mai târziu: rândul spune de la ce oră se face check-in. */
+function startsLaterToday(reservation: ReservationSummary): boolean {
+  const start = new Date(reservation.start);
+  return (
+    checkInWindow(reservation) === 'NOT_YET' && start.toDateString() === new Date().toDateString()
+  );
+}
+
+interface CheckInActionProps {
+  reservation: ReservationSummary;
+  onCheckIn: (reservation: ReservationSummary) => void;
+}
+
+/** Butonul „Check-in” cât se poate face check-in; înainte, în ziua rezervării, de la ce oră. */
+function CheckInAction({ reservation, onCheckIn }: CheckInActionProps): React.JSX.Element | null {
+  if (reservation.status !== 'CONFIRMED') {
+    return null;
+  }
+  if (startsLaterToday(reservation)) {
+    return (
+      <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+        Check-in de la {TIME_FORMAT.format(new Date(reservation.start))}
+      </Text>
+    );
+  }
+  if (checkInWindow(reservation) !== 'OPEN') {
+    return null;
+  }
+  return (
+    <Button
+      size="xs"
+      color="teal"
+      variant="light"
+      aria-label={`Check-in rezervarea ${String(reservation.id)}`}
+      onClick={() => {
+        onCheckIn(reservation);
+      }}
+    >
+      Check-in
+    </Button>
+  );
+}
 
 interface RowActionsProps {
   reservation: ReservationSummary;
@@ -48,19 +97,7 @@ function ReservationRow({
           >
             Detalii
           </Button>
-          {reservation.status === 'CONFIRMED' && (
-            <Button
-              size="xs"
-              color="teal"
-              variant="light"
-              aria-label={`Check-in rezervarea ${String(reservation.id)}`}
-              onClick={() => {
-                onCheckIn(reservation);
-              }}
-            >
-              Check-in
-            </Button>
-          )}
+          <CheckInAction reservation={reservation} onCheckIn={onCheckIn} />
           {reservation.status === 'IN_PROGRESS' && (
             <Button
               size="xs"
