@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type ApiError, getHealth } from '../../api/client';
 import type { DashboardSummary } from '../../api/types';
 import { useCurrentUser } from '../users/useCurrentUser';
-import { getDashboard } from './dashboardApi';
+import { DASHBOARD_KEY, getDashboard } from './dashboardApi';
 import {
   ApproverCards,
   MyActivityCards,
@@ -55,7 +55,7 @@ function DashboardGrid({ summary }: { summary: DashboardSummary }): React.JSX.El
 export function HomePage(): React.JSX.Element {
   const user = useCurrentUser().data;
   const dashboard = useQuery<DashboardSummary, ApiError>({
-    queryKey: ['users', 'me', 'dashboard'],
+    queryKey: DASHBOARD_KEY,
     queryFn: getDashboard,
   });
 

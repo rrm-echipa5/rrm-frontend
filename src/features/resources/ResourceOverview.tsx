@@ -1,10 +1,12 @@
-import { Anchor, Badge, Card, Center, Group, Image, Stack, Text, Title } from '@mantine/core';
+import { Badge, Button, Card, Center, Group, Image, Stack, Text, Title } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { IconFileTypePdf } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import type { ResourceDetail, ResourceFile } from '../../api/types';
 import { formatFileSize } from './formatters';
 import { InfoRow } from './InfoRow';
+import { saveFile, useFileObjectUrl } from './useResourceFiles';
 
 function PhotoPlaceholder(): React.JSX.Element {
   return (
@@ -16,15 +18,19 @@ function PhotoPlaceholder(): React.JSX.Element {
   );
 }
 
-/** Poza resursei; dacă nu se poate încărca, rămâne locul gol din prototip. */
+/**
+ * Poza resursei, descărcată cu token-ul sesiunii (un `<img src>` simplu ar primi 401). Cât se
+ * încarcă sau dacă nu se poate descărca, rămâne locul gol din prototip.
+ */
 function Photo({ file }: { file: ResourceFile }): React.JSX.Element {
+  const { url } = useFileObjectUrl(file);
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  if (url === null || failed) {
     return <PhotoPlaceholder />;
   }
   return (
     <Image
-      src={file.url}
+      src={url}
       alt={file.title}
       h={240}
       fit="cover"
@@ -33,6 +39,16 @@ function Photo({ file }: { file: ResourceFile }): React.JSX.Element {
       }}
     />
   );
+}
+
+function openManual(file: ResourceFile): void {
+  saveFile(file).catch((error: unknown) => {
+    notifications.show({
+      color: 'red',
+      title: `Manualul „${file.title}” nu s-a putut descărca`,
+      message: error instanceof Error ? error.message : 'A apărut o eroare neașteptată.',
+    });
+  });
 }
 
 function Manuals({ files }: { files: ResourceFile[] }): React.JSX.Element {
@@ -46,25 +62,22 @@ function Manuals({ files }: { files: ResourceFile[] }): React.JSX.Element {
   return (
     <Group gap="sm">
       {files.map((file) => (
-        <Anchor
+        <Button
           key={file.id}
-          href={file.url}
-          target="_blank"
-          rel="noreferrer"
+          variant="default"
           size="sm"
-          px="sm"
-          py={6}
-          bd="1px solid var(--mantine-color-default-border)"
-          style={{ borderRadius: 'var(--mantine-radius-md)' }}
-        >
-          <Group gap={6} wrap="nowrap">
-            <IconFileTypePdf size={16} aria-hidden />
-            <span>{file.title}</span>
+          leftSection={<IconFileTypePdf size={16} aria-hidden />}
+          rightSection={
             <Text span size="xs" c="dimmed">
               {formatFileSize(file.sizeBytes)}
             </Text>
-          </Group>
-        </Anchor>
+          }
+          onClick={() => {
+            openManual(file);
+          }}
+        >
+          {file.title}
+        </Button>
       ))}
     </Group>
   );
