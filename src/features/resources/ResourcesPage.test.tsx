@@ -254,7 +254,8 @@ describe('ResourcesPage', () => {
         'href',
         '/resources/7',
       );
-      
+    });
+
     it('administratorul de resurse pornește de la „Resursele mele” (administeredByMe)', async () => {
       const user = userEvent.setup();
       const fetchMock = mockApi([...CATALOG_ROUTES, asRole('RESOURCE_ADMIN')]);
