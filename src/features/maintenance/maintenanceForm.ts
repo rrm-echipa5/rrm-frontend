@@ -86,7 +86,9 @@ export function toRequest(values: MaintenanceFormValues): MaintenanceRequest | n
   };
 }
 
-/** Intervalul unei rezervări: `joi 12 nov, 10:00 – 12:00`. */
+/** Intervalul unei rezervări: `joi 12 nov, 10:00 – 12:00` (în alt an: `lun 11 ian 2027, …`). */
 export function formatInterval(item: Pick<AffectedReservation, 'start' | 'end'>): string {
-  return `${dayjs(item.start).locale('ro').format('ddd D MMM, HH:mm')} – ${dayjs(item.end).locale('ro').format('HH:mm')}`;
+  const start = dayjs(item.start).locale('ro');
+  const day = start.year() === dayjs().year() ? 'ddd D MMM' : 'ddd D MMM YYYY';
+  return `${start.format(`${day}, HH:mm`)} – ${dayjs(item.end).locale('ro').format('HH:mm')}`;
 }
