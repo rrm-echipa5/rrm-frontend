@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { NavigationType, useLocation, useNavigationType } from 'react-router';
 
 /**
  * La trecerea pe altă pagină din aplicație, derulează la începutul ei; fără asta, pagina nouă se
@@ -17,7 +17,7 @@ export function useScrollToTopOnNavigate(): void {
       return;
     }
     previousPathname.current = pathname;
-    if (navigationType !== 'POP' && hash === '') {
+    if (navigationType !== NavigationType.Pop && hash === '') {
       window.scrollTo(0, 0);
     }
   }, [pathname, hash, navigationType]);
