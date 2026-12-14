@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { type RenderResult, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -19,8 +19,8 @@ function signInAs(userId: number): void {
   });
 }
 
-function renderLayout(): void {
-  renderWithProviders(
+function renderLayout(): RenderResult {
+  return renderWithProviders(
     <Routes>
       <Route path="/" element={<AppLayout />} />
       <Route path="/login" element={<p>Pagina de login</p>} />
@@ -34,33 +34,61 @@ beforeEach(() => {
 });
 
 describe('AppLayout', () => {
-  it('arată „Rezervările mele” unui student, fără „Resurse”', async () => {
+  it('arată „Rezervările mele” unui student, fără „Resurse” și fără „Aprobări”', async () => {
     signInAs(3);
     renderLayout();
 
     expect(await screen.findByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Aprobări' })).not.toBeInTheDocument();
   });
 
   it.each([
-    [1, 'Elena Marin · Administrator de sistem'],
-    [4, 'Mihai Ionescu · Administrator resursă'],
-  ])('administratorul %s vede „Resurse”, nu „Rezervările mele”', async (userId, label) => {
-    signInAs(userId);
-    renderLayout();
+    [1, 'Elena Marin · Administrator de sistem', false],
+    [4, 'Mihai Ionescu · Administrator resursă', true],
+  ])(
+    'administratorul %s vede „Resurse”, nu „Rezervările mele”',
+    async (userId, label, seesApprovals) => {
+      signInAs(userId);
+      renderLayout();
 
-    expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Resurse' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Catalog resurse' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Rezervările mele' })).not.toBeInTheDocument();
+      if (seesApprovals) {
+        expect(screen.getByRole('link', { name: 'Aprobări' })).toBeInTheDocument();
+      } else {
+        expect(screen.queryByRole('link', { name: 'Aprobări' })).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it('doar administratorul de sistem vede „Utilizatori” și „Setări”', async () => {
+    signInAs(1);
+    const first = renderLayout();
+
+    expect(await screen.findByRole('link', { name: 'Utilizatori' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
+    expect(screen.getByRole('link', { name: 'Setări' })).toHaveAttribute('href', '/admin/settings');
+    first.unmount();
+
+    signInAs(4);
+    renderLayout();
+    expect(await screen.findByText('Mihai Ionescu · Administrator resursă')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Utilizatori' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Setări' })).not.toBeInTheDocument();
   });
 
-  it('cercetătorul vede „Rezervările mele”, fără „Resurse”', async () => {
+  it('cercetătorul vede „Rezervările mele” și „Aprobări”, fără „Resurse”', async () => {
     signInAs(2);
     renderLayout();
 
     expect(await screen.findByText('Andrei Rusu · Cercetător')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rezervările mele' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Aprobări' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Resurse' })).not.toBeInTheDocument();
   });
 
@@ -69,6 +97,15 @@ describe('AppLayout', () => {
     renderLayout();
 
     expect(await screen.findByText('Ioana Dumitru · Student')).toBeInTheDocument();
+  });
+
+  it('arată clopoțelul cu numărul de notificări necitite în antet', async () => {
+    signInAs(2);
+    renderLayout();
+
+    expect(
+      await screen.findByRole('link', { name: 'Notificări (2 necitite)' }),
+    ).toBeInTheDocument();
   });
 
   it('„Ieșire” închide sesiunea pe server și local, apoi deschide login-ul', async () => {

@@ -4,6 +4,8 @@ import type { FieldError, ReservationStatus } from '../api/types';
 import { catalogMoment } from './mockClock';
 import {
   cancelReservation,
+  checkInReservationMock,
+  checkOutReservationMock,
   fail,
   type MockResult,
   myReservations,
@@ -140,4 +142,22 @@ export const reservationHandlers = [
       cancelReservation(Number(params['reservationId']), parsed.reason, catalogMoment()),
     );
   }),
+
+  http.post('/api/reservations/:reservationId/check-in', async ({ request, params }) => {
+    const body = (await request.json().catch(() => null)) as {
+      method?: unknown;
+      qrCode?: unknown;
+    } | null;
+    if (body?.method !== 'QR' && body?.method !== 'WEB') {
+      return respond(invalid([{ field: 'method', message: 'Metoda trebuie să fie WEB sau QR.' }]));
+    }
+    const qrCode = typeof body.qrCode === 'string' ? body.qrCode : null;
+    return respond(
+      checkInReservationMock(Number(params['reservationId']), body.method, qrCode, catalogMoment()),
+    );
+  }),
+
+  http.post('/api/reservations/:reservationId/check-out', ({ params }) =>
+    respond(checkOutReservationMock(Number(params['reservationId']), catalogMoment())),
+  ),
 ];

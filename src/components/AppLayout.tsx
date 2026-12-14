@@ -5,11 +5,12 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 
 import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
-import { canReserve } from '../features/users/permissions';
+import { NotificationBell } from '../features/notifications/NotificationBell';
+import { canApprove, canReserve } from '../features/users/permissions';
 import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
 
-type LinkAudience = 'all' | 'reservations' | 'resourceManagers';
+type LinkAudience = 'all' | 'reservations' | 'approvals' | 'resourceManagers' | 'systemAdmins';
 
 /** Legăturile din meniu și cui îi sunt afișate. */
 const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
@@ -22,13 +23,17 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
     audience: 'reservations',
     cy: 'nav-reservations',
   },
+  { to: '/approvals', label: 'Aprobări', audience: 'approvals', cy: 'nav-approvals' },
   { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
+  { to: '/admin/users', label: 'Utilizatori', audience: 'systemAdmins', cy: 'nav-users' },
+  { to: '/admin/settings', label: 'Setări', audience: 'systemAdmins', cy: 'nav-settings' },
 ];
 
 /**
  * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
  * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), iar „Resurse” doar pentru administratorii catalogului.
+ * nu au rezervări proprii), „Resurse” doar pentru administratorii catalogului, iar „Utilizatori”
+ * și „Setări” doar pentru administratorii de sistem.
  */
 export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
@@ -39,9 +44,11 @@ export function AppLayout(): React.JSX.Element {
     (link) =>
       link.audience === 'all' ||
       (link.audience === 'reservations' && canReserve(role)) ||
+      (link.audience === 'approvals' && canApprove(role)) ||
       (link.audience === 'resourceManagers' &&
         role !== null &&
-        RESOURCE_MANAGER_ROLES.includes(role)),
+        RESOURCE_MANAGER_ROLES.includes(role)) ||
+      (link.audience === 'systemAdmins' && role === 'SYSTEM_ADMIN'),
   );
   const signOut = useMutation({
     mutationFn: logout,
@@ -65,6 +72,7 @@ export function AppLayout(): React.JSX.Element {
                   {link.label}
                 </Text>
               ))}
+              <NotificationBell enabled={user !== undefined} />
               {user !== undefined && (
                 <Text size="sm" c="dimmed" data-cy="current-user">
                   {user.name} · {ROLE_LABELS[user.role]}
