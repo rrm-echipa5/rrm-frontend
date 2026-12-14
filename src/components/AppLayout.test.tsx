@@ -1,4 +1,4 @@
-import { type RenderResult, screen, waitFor } from '@testing-library/react';
+import { type RenderResult, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -28,9 +28,25 @@ function renderLayout(): RenderResult {
   );
 }
 
+/** Simulează lățimea ferestrei pentru `useMediaQuery('(min-width: 75em)')` (KAN-238). */
+function setWideScreen(wide: boolean): void {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: wide && query.includes('min-width'),
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  );
+}
+
 beforeEach(() => {
   sessionStorage.clear();
   resetSessionForTests();
+  setWideScreen(true);
 });
 
 describe('AppLayout', () => {
@@ -110,6 +126,25 @@ describe('AppLayout', () => {
     renderLayout();
 
     expect(await screen.findByText('Ioana Dumitru · Student')).toBeInTheDocument();
+  });
+
+  it('pe ecrane înguste, butonul burger deschide meniul și îl închide la navigare', async () => {
+    setWideScreen(false);
+    signInAs(2);
+    const user = userEvent.setup();
+    renderLayout();
+
+    expect(screen.queryByText('Aprobări')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Deschide meniul' }));
+    const menu = screen.getByRole('navigation', { name: 'Meniu' });
+    expect(await within(menu).findByText('Andrei Rusu · Cercetător')).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Aprobări' })).toHaveAttribute(
+      'href',
+      '/approvals',
+    );
+
+    await user.click(within(menu).getByRole('link', { name: 'Acasă' }));
+    expect(screen.queryByRole('navigation', { name: 'Meniu' })).not.toBeInTheDocument();
   });
 
   it('arată clopoțelul cu numărul de notificări necitite în antet', async () => {

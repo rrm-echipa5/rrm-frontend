@@ -1,4 +1,15 @@
-import { AppShell, Button, Container, Group, Text, Title } from '@mantine/core';
+import {
+  AppShell,
+  Burger,
+  Button,
+  Container,
+  Group,
+  NavLink as MantineNavLink,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core';
+import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { IconLogout } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router';
@@ -16,7 +27,7 @@ type LinkAudience =
   'all' | 'reservations' | 'approvals' | 'teams' | 'reports' | 'resourceManagers' | 'systemAdmins';
 
 /** Legăturile din meniu și cui îi sunt afișate. */
-const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
+const NAV_LINKS: readonly { to: string; label: string; audience: LinkAudience; cy: string }[] = [
   { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
   { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
   { to: '/calendar', label: 'Calendar laborator', audience: 'all', cy: 'nav-lab-calendar' },
@@ -34,6 +45,8 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
   { to: '/admin/settings', label: 'Setări', audience: 'systemAdmins', cy: 'nav-settings' },
 ];
 
+type NavItem = (typeof NAV_LINKS)[number];
+
 /** Cui îi apare fiecare grup de legături, după utilizatorul curent (necunoscut cât se încarcă). */
 const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => boolean> = {
   all: () => true,
@@ -45,19 +58,16 @@ const AUDIENCE_RULES: Record<LinkAudience, (user: CurrentUser | undefined) => bo
   systemAdmins: (user) => user?.role === 'SYSTEM_ADMIN',
 };
 
-/**
- * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
- * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), „Echipe” pentru membrii echipelor și `SYSTEM_ADMIN`, „Rapoarte”
- * pentru administratori și coordonatorii de echipă, „Resurse” doar pentru administratorii
- * catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
- */
-export function AppLayout(): React.JSX.Element {
+/** Clopoțelul, utilizatorul curent (pe ecranele înguste e în panoul lateral) și „Ieșire”. */
+function HeaderActions({
+  user,
+  wide,
+}: {
+  user: CurrentUser | undefined;
+  wide: boolean;
+}): React.JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const user = useCurrentUser().data;
-  useScrollToTopOnNavigate();
-  const links = NAV_LINKS.filter((link) => AUDIENCE_RULES[link.audience](user));
   const signOut = useMutation({
     mutationFn: logout,
     // Sesiunea se închide local oricum, chiar dacă serverul nu răspunde.
@@ -69,46 +79,131 @@ export function AppLayout(): React.JSX.Element {
   });
 
   return (
-    <AppShell header={{ height: 60 }} padding="md">
+    <Group gap="lg" wrap="nowrap">
+      <NotificationBell enabled={user !== undefined} />
+      {wide && user !== undefined && (
+        <Text
+          component={NavLink}
+          to="/profile"
+          size="sm"
+          c="dimmed"
+          title="Profilul meu"
+          data-cy="current-user"
+        >
+          {user.name} · {ROLE_LABELS[user.role]}
+        </Text>
+      )}
+      <Button
+        variant="subtle"
+        size="compact-sm"
+        leftSection={<IconLogout size={16} />}
+        loading={signOut.isPending}
+        onClick={() => {
+          signOut.mutate();
+        }}
+        data-cy="logout"
+      >
+        Ieșire
+      </Button>
+    </Group>
+  );
+}
+
+/** Panoul lateral cu meniul, pe ecranele înguste (sub `lg`). */
+function SideMenu({
+  links,
+  user,
+  onNavigate,
+}: {
+  links: NavItem[];
+  user: CurrentUser | undefined;
+  onNavigate: () => void;
+}): React.JSX.Element {
+  return (
+    <AppShell.Navbar p="md" component="nav" aria-label="Meniu">
+      <Stack gap={4}>
+        {user !== undefined && (
+          <Text
+            component={NavLink}
+            to="/profile"
+            size="sm"
+            c="dimmed"
+            mb="sm"
+            title="Profilul meu"
+            onClick={onNavigate}
+          >
+            {user.name} · {ROLE_LABELS[user.role]}
+          </Text>
+        )}
+        {links.map((link) => (
+          <MantineNavLink
+            key={link.to}
+            component={NavLink}
+            to={link.to}
+            end={link.to === '/'}
+            label={link.label}
+            onClick={onNavigate}
+          />
+        ))}
+      </Stack>
+    </AppShell.Navbar>
+  );
+}
+
+/**
+ * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
+ * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
+ * nu au rezervări proprii), „Echipe” pentru membrii echipelor și `SYSTEM_ADMIN`, „Rapoarte”
+ * pentru administratori și coordonatorii de echipă, „Resurse” doar pentru administratorii
+ * catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de sistem.
+ *
+ * Sub lățimea `lg` meniul nu mai încape pe un rând lângă titlu: legăturile trec într-un panou
+ * lateral deschis din butonul burger, iar antetul rămâne pe un rând (KAN-238).
+ */
+export function AppLayout(): React.JSX.Element {
+  const user = useCurrentUser().data;
+  const [menuOpened, menu] = useDisclosure(false);
+  // `lg` din tema Mantine (75em): de aici în sus meniul încape pe un rând în antet.
+  const wide = useMediaQuery('(min-width: 75em)', true);
+  useScrollToTopOnNavigate();
+  const links = NAV_LINKS.filter((link) => AUDIENCE_RULES[link.audience](user));
+
+  return (
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{ width: 260, breakpoint: 'lg', collapsed: { mobile: !menuOpened, desktop: true } }}
+      padding="md"
+    >
       <AppShell.Header>
         <Container size="lg" h="100%">
-          <Group h="100%" justify="space-between">
-            <Title order={3}>Research Resource Manager</Title>
-            <Group gap="lg" component="nav">
-              {links.map((link) => (
-                <Text key={link.to} component={NavLink} to={link.to} fw={500} data-cy={link.cy}>
-                  {link.label}
-                </Text>
-              ))}
-              <NotificationBell enabled={user !== undefined} />
-              {user !== undefined && (
-                <Text
-                  component={NavLink}
-                  to="/profile"
+          <Group h="100%" justify="space-between" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap">
+              {!wide && (
+                <Burger
+                  opened={menuOpened}
+                  onClick={menu.toggle}
                   size="sm"
-                  c="dimmed"
-                  title="Profilul meu"
-                  data-cy="current-user"
-                >
-                  {user.name} · {ROLE_LABELS[user.role]}
-                </Text>
+                  aria-label={menuOpened ? 'Închide meniul' : 'Deschide meniul'}
+                />
               )}
-              <Button
-                variant="subtle"
-                size="compact-sm"
-                leftSection={<IconLogout size={16} />}
-                loading={signOut.isPending}
-                onClick={() => {
-                  signOut.mutate();
-                }}
-                data-cy="logout"
-              >
-                Ieșire
-              </Button>
+              <Title order={3} style={{ whiteSpace: 'nowrap' }}>
+                Research Resource Manager
+              </Title>
             </Group>
+            {wide && (
+              <Group gap="lg" wrap="nowrap" component="nav">
+                {links.map((link) => (
+                  <Text key={link.to} component={NavLink} to={link.to} fw={500} data-cy={link.cy}>
+                    {link.label}
+                  </Text>
+                ))}
+              </Group>
+            )}
+            <HeaderActions user={user} wide={wide} />
           </Group>
         </Container>
       </AppShell.Header>
+      {!wide && menuOpened && <SideMenu links={links} user={user} onNavigate={menu.close} />}
       <AppShell.Main>
         <Container size="lg">
           <Outlet />
