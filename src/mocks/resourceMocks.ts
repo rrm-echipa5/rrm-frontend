@@ -75,7 +75,7 @@ function currentOrNextMaintenance(resource: SeedResource, now: Date): Maintenanc
  * Starea resursei: starea salvată (de exemplu `FAULTY`), iar pentru o resursă activă blocarea în
  * curs o trece în `MAINTENANCE`, ca endpoint-urile de mentenanță.
  */
-function resourceStatus(resource: SeedResource, now: Date): ResourceStatus {
+export function resourceStatus(resource: SeedResource, now: Date): ResourceStatus {
   if ((resource.status ?? 'ACTIVE') !== 'ACTIVE') {
     return resource.status ?? 'ACTIVE';
   }

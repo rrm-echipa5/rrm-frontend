@@ -1,10 +1,14 @@
 import { http, HttpResponse } from 'msw';
 
 import type { Problem, ResourceDetail, ResourceWriteRequest } from '../api/types';
+import { adminHandlers } from './adminHandlers';
+import { approvalHandlers } from './approvalHandlers';
 import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
+import { dashboardHandlers } from './dashboardMocks';
 import { catalogMoment } from './mockClock';
+import { notificationHandlers } from './notificationHandlers';
 import { requestHandlers } from './requestHandlers';
 import { reservationHandlers } from './reservationHandlers';
 import { catalogPage, type CatalogQuery, myCertifications, resourceDetail } from './resourceMocks';
@@ -110,6 +114,8 @@ export const handlers = [
 
   http.get('/api/users/me', () => HttpResponse.json(currentUserProfile())),
 
+  ...adminHandlers,
+
   http.get('/api/resource-categories', () => HttpResponse.json(SEED_CATEGORIES)),
 
   http.get('/api/resources', ({ request }) => {
@@ -199,4 +205,10 @@ export const handlers = [
   ...reservationHandlers,
 
   ...requestHandlers,
+
+  ...notificationHandlers,
+
+  ...dashboardHandlers,
+
+  ...approvalHandlers,
 ];

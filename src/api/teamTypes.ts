@@ -1,7 +1,7 @@
-// Tipurile pentru echipe, proiecte și căutarea utilizatorilor, cu numele schemelor din
+// Tipurile pentru echipe și proiecte, cu numele schemelor din
 // `rrm-api.yaml` (KAN-109, KAN-110). Se importă tot din `types.ts`, care le reexportă.
 
-import type { PageMeta, ProjectBudget, Role, TeamRef, UserRef } from './types';
+import type { PageMeta, ProjectBudget, Role, UserRef } from './types';
 
 /** O echipă în listă (`TeamSummary`, `GET /teams`). */
 export interface TeamSummary {
@@ -47,23 +47,4 @@ export interface TeamWriteRequest {
 export interface ProjectWriteRequest {
   title: string;
   budgetHours: number;
-}
-
-/** Un cont găsit la căutarea utilizatorilor (`UserAccount`, `GET /users`). */
-export interface UserAccount {
-  id: number;
-  name: string;
-  email: string;
-  role: Role;
-  isActive: boolean;
-  /** Doar pentru `SYSTEM_ADMIN`; în căutarea celorlalte roluri e `null`. */
-  twoFactorEnabled: boolean | null;
-  teams: TeamRef[];
-  createdAt: string;
-}
-
-/** O pagină de utilizatori (`UserAccountPage`). */
-export interface UserAccountPage {
-  content: UserAccount[];
-  page: PageMeta;
 }

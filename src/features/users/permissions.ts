@@ -51,6 +51,14 @@ export function canReserve(role: Role | null): boolean {
 }
 
 /**
+ * Dacă rolul poate aproba cereri de rezervare (`GET /approval-requests`): coordonatorii de echipă
+ * (`RESEARCHER`) și administratorii de resurse (`RESOURCE_ADMIN`).
+ */
+export function canApprove(role: Role | null): boolean {
+  return role === 'RESEARCHER' || role === 'RESOURCE_ADMIN';
+}
+
+/**
  * Dacă rolul vede lista echipelor (`GET /teams`): cercetătorii (echipele lor) și `SYSTEM_ADMIN`
  * (toate). Studenții își văd echipele din profil (`GET /users/me`).
  */
