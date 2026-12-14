@@ -13,7 +13,7 @@ interface UserStatusModalProps {
 
 /**
  * Confirmarea dezactivării sau reactivării unui cont (`PUT /users/{id}` cu `isActive`). Un cont
- * dezactivat nu se mai poate autentifica, iar sesiunile lui deschise se închid.
+ * dezactivat nu se mai poate autentifica, iar sesiunile deschise ale contului se închid.
  */
 export function UserStatusModal({ user, onClose }: UserStatusModalProps): React.JSX.Element {
   const save = useSaveUser();
@@ -57,12 +57,12 @@ export function UserStatusModal({ user, onClose }: UserStatusModalProps): React.
         <Text>
           {deactivate ? (
             <>
-              <b>{user?.name}</b> nu se va mai putea autentifica, iar sesiunile lui deschise se
-              închid. Rezervările și istoricul contului rămân în aplicație.
+              <b>{user?.name}</b> nu se va mai putea autentifica, iar sesiunile deschise ale
+              contului se închid. Rezervările și istoricul contului rămân în aplicație.
             </>
           ) : (
             <>
-              <b>{user?.name}</b> se va putea autentifica din nou cu parola lui.
+              <b>{user?.name}</b> se va putea autentifica din nou cu parola contului.
             </>
           )}
         </Text>
