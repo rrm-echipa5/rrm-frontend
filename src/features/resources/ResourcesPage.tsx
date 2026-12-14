@@ -6,6 +6,7 @@ import {
   Group,
   Loader,
   Pagination,
+  SegmentedControl,
   Stack,
   Text,
   Title,
@@ -14,13 +15,15 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
 
-import type { ResourceSummary } from '../../api/types';
+import type { ResourceSummary, Role } from '../../api/types';
 import { type ResourcePermissions, resourcePermissions } from '../users/permissions';
+import { RESOURCE_MANAGER_ROLES } from '../users/roleLabels';
 import { useCurrentUser } from '../users/useCurrentUser';
 import { DeleteResourceModal } from './DeleteResourceModal';
 import { ResourceFilters } from './ResourceFilters';
 import { ResourceFormModal } from './ResourceFormModal';
 import { errorMessage } from './resourceFormSchema';
+import type { ResourceListParams } from './resourcesApi';
 import { ResourcesTable } from './ResourcesTable';
 import { useResourceList } from './useResources';
 
@@ -28,7 +31,70 @@ const PAGE_SIZE = 10;
 
 type FormState = { open: false } | { open: true; resourceId: number | null };
 
-/** Pagina „Resurse”: catalogul, cu adăugarea, modificarea și ștergerea resurselor. */
+/** Resursele afișate: cele administrate de utilizatorul curent sau tot catalogul. */
+type ResourceScope = 'mine' | 'all';
+
+/**
+ * Alegerea listei: administratorul de resursă pornește de la „Resursele mele”
+ * (`administeredByMe=true`), administratorul de sistem de la tot catalogul. Până se încarcă
+ * profilul, lista e tot catalogul; alegerea făcută de utilizator rămâne.
+ */
+function useResourceScope(role: Role | null): [ResourceScope, (scope: ResourceScope) => void] {
+  const [chosen, setChosen] = useState<ResourceScope | null>(null);
+  const initial: ResourceScope = role === 'RESOURCE_ADMIN' ? 'mine' : 'all';
+  return [chosen ?? initial, setChosen];
+}
+
+/** Parametrii listei, din căutare, categorie și alegerea „Resursele mele / Toate”. */
+function listParams(
+  page: number,
+  search: string,
+  categoryId: string | null,
+  scope: ResourceScope,
+): ResourceListParams {
+  return {
+    page: page - 1,
+    size: PAGE_SIZE,
+    ...(search ? { q: search } : {}),
+    ...(categoryId ? { categoryId: Number(categoryId) } : {}),
+    ...(scope === 'mine' ? { administeredByMe: true } : {}),
+  };
+}
+
+interface ResourceScopeControlProps {
+  role: Role | null;
+  scope: ResourceScope;
+  onChange: (scope: ResourceScope) => void;
+}
+
+/** Comutatorul „Resursele mele / Toate resursele”, doar pentru administratorii catalogului. */
+function ResourceScopeControl({
+  role,
+  scope,
+  onChange,
+}: ResourceScopeControlProps): React.JSX.Element | null {
+  if (role === null || !RESOURCE_MANAGER_ROLES.includes(role)) {
+    return null;
+  }
+  return (
+    <SegmentedControl
+      value={scope}
+      onChange={(value) => {
+        onChange(value);
+      }}
+      data={[
+        { value: 'mine', label: 'Resursele mele' },
+        { value: 'all', label: 'Toate resursele' },
+      ]}
+      w="fit-content"
+    />
+  );
+}
+
+/**
+ * Pagina „Resurse”: catalogul, cu adăugarea, modificarea și ștergerea resurselor. Administratorul
+ * de resursă vede implicit „Resursele mele”.
+ */
 export function ResourcesPage(): React.JSX.Element {
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
@@ -36,21 +102,27 @@ export function ResourcesPage(): React.JSX.Element {
   const [page, setPage] = useState(1);
   const [formState, setFormState] = useState<FormState>({ open: false });
   const [toDelete, setToDelete] = useState<ResourceSummary | null>(null);
-  const permissions = resourcePermissions(useCurrentUser().data?.role ?? null);
+  const role = useCurrentUser().data?.role ?? null;
+  const permissions = resourcePermissions(role);
+  const [scope, setScope] = useResourceScope(role);
 
-  const resources = useResourceList({
-    page: page - 1,
-    size: PAGE_SIZE,
-    ...(debouncedSearch ? { q: debouncedSearch } : {}),
-    ...(categoryId ? { categoryId: Number(categoryId) } : {}),
-  });
+  const resources = useResourceList(listParams(page, debouncedSearch, categoryId, scope));
 
   return (
     <Stack gap="md" py="md">
       <PageHeader
+        title={scope === 'mine' ? 'Resursele mele' : 'Resurse'}
         canCreate={permissions.canCreate}
         onCreate={() => {
           setFormState({ open: true, resourceId: null });
+        }}
+      />
+      <ResourceScopeControl
+        role={role}
+        scope={scope}
+        onChange={(value) => {
+          setScope(value);
+          setPage(1);
         }}
       />
       <ResourceFilters
@@ -83,6 +155,9 @@ export function ResourcesPage(): React.JSX.Element {
       <ResourceFormModal
         opened={formState.open}
         resourceId={formState.open ? formState.resourceId : null}
+        onCreated={(resourceId) => {
+          setFormState({ open: true, resourceId });
+        }}
         onClose={() => {
           setFormState({ open: false });
         }}
@@ -98,15 +173,16 @@ export function ResourcesPage(): React.JSX.Element {
 }
 
 interface PageHeaderProps {
+  title: string;
   canCreate: boolean;
   onCreate: () => void;
 }
 
 /** Titlul paginii, cu butonul de adăugare dacă rolul curent poate adăuga resurse. */
-function PageHeader({ canCreate, onCreate }: PageHeaderProps): React.JSX.Element {
+function PageHeader({ title, canCreate, onCreate }: PageHeaderProps): React.JSX.Element {
   return (
     <Group justify="space-between">
-      <Title order={2}>Resurse</Title>
+      <Title order={2}>{title}</Title>
       {canCreate && (
         <Button leftSection={<IconPlus size={16} />} onClick={onCreate}>
           Adaugă resursă
