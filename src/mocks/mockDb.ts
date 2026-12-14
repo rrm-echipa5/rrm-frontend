@@ -6,7 +6,13 @@ import {
   type SeedResource,
   type SeedUser,
 } from './seedData';
-import { SEED_RESERVATIONS, type SeedReservation } from './seedReservations';
+import { SEED_NOTIFICATIONS, type SeedNotification } from './seedNotifications';
+import {
+  SEED_APPROVALS,
+  SEED_RESERVATIONS,
+  type SeedApproval,
+  type SeedReservation,
+} from './seedReservations';
 
 let requestUserId: number | null = null;
 
@@ -52,13 +58,17 @@ export interface ResourceTimestamps {
 let resources: SeedResource[] = [];
 let timestamps = new Map<number, ResourceTimestamps>();
 let reservations: SeedReservation[] = [];
+let approvals: SeedApproval[] = [];
+let notificationsList: SeedNotification[] = [];
 
-/** Readuce resursele și rezervările la datele de test (la pornire și între teste). */
+/** Readuce resursele, rezervările, aprobările și notificările la datele de test (la pornire și între teste). */
 export function resetMockDb(): void {
   requestUserId = null;
   resources = structuredClone(SEED_RESOURCES);
   timestamps = new Map();
   reservations = structuredClone(SEED_RESERVATIONS);
+  approvals = structuredClone(SEED_APPROVALS);
+  notificationsList = structuredClone(SEED_NOTIFICATIONS);
 }
 
 resetMockDb();
@@ -124,5 +134,28 @@ export function insertReservation(build: (id: number) => SeedReservation): SeedR
   const id = Math.max(0, ...reservations.map((candidate) => candidate.id)) + 1;
   const created = build(id);
   reservations = [...reservations, created];
+  return created;
+}
+
+/** Toate notificările in-app din mock. */
+export function allNotifications(): readonly SeedNotification[] {
+  return notificationsList;
+}
+
+/** Actualizează lista de notificări in-app din mock. */
+export function setNotifications(next: SeedNotification[]): void {
+  notificationsList = next;
+}
+
+/** Toate deciziile de aprobare/respingere (inclusiv cele luate în sesiunea curentă). */
+export function allApprovals(): readonly SeedApproval[] {
+  return approvals;
+}
+
+/** Adaugă o decizie de aprobare/respingere cu id-ul următor. */
+export function insertApproval(build: (id: number) => SeedApproval): SeedApproval {
+  const id = Math.max(0, ...approvals.map((candidate) => candidate.id)) + 1;
+  const created = build(id);
+  approvals = [...approvals, created];
   return created;
 }

@@ -1,5 +1,5 @@
 import type { CurrentUser } from '../../api/types';
-import { canEditResource, canReserve, resourcePermissions } from './permissions';
+import { canApprove, canEditResource, canReserve, resourcePermissions } from './permissions';
 
 function user(id: number, role: CurrentUser['role']): CurrentUser {
   return { id, name: 'Test', email: 'test@usv.ro', role, twoFactorEnabled: false, teams: [] };
@@ -51,5 +51,15 @@ describe('canReserve', () => {
     expect(canReserve('RESOURCE_ADMIN')).toBe(false);
     expect(canReserve('SYSTEM_ADMIN')).toBe(false);
     expect(canReserve(null)).toBe(true);
+  });
+});
+
+describe('canApprove', () => {
+  it('lasă aprobările doar cercetătorilor și administratorilor de resurse', () => {
+    expect(canApprove('STUDENT')).toBe(false);
+    expect(canApprove('RESEARCHER')).toBe(true);
+    expect(canApprove('RESOURCE_ADMIN')).toBe(true);
+    expect(canApprove('SYSTEM_ADMIN')).toBe(false);
+    expect(canApprove(null)).toBe(false);
   });
 });
