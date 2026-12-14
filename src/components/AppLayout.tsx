@@ -80,7 +80,14 @@ export function AppLayout(): React.JSX.Element {
               ))}
               <NotificationBell enabled={user !== undefined} />
               {user !== undefined && (
-                <Text size="sm" c="dimmed" data-cy="current-user">
+                <Text
+                  component={NavLink}
+                  to="/profile"
+                  size="sm"
+                  c="dimmed"
+                  title="Profilul meu"
+                  data-cy="current-user"
+                >
                   {user.name} · {ROLE_LABELS[user.role]}
                 </Text>
               )}
