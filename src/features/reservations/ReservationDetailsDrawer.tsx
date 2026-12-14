@@ -18,7 +18,11 @@ import { formatDateTime, formatTimeRange } from '../resources/formatters';
 import { InfoRow } from '../resources/InfoRow';
 import { errorMessage } from '../resources/resourceFormSchema';
 import { ReservationHistory } from './ReservationHistory';
-import { CANCELLABLE_STATUSES, RESERVATION_STATUS_BADGES } from './reservationLabels';
+import {
+  CANCELLABLE_STATUSES,
+  RESERVATION_STATUS_BADGES,
+  checkInWindow,
+} from './reservationLabels';
 import { useReservation } from './useMyReservations';
 
 interface ReservationDetailsDrawerProps {
@@ -76,7 +80,13 @@ function ReservationDetails({
       </div>
       <Title order={5}>Istoricul cererii</Title>
       <ReservationHistory reservation={reservation} />
-      {reservation.status === 'CONFIRMED' && (
+      {reservation.status === 'CONFIRMED' && checkInWindow(reservation) === 'NOT_YET' && (
+        <Text size="sm" c="dimmed">
+          Check-in-ul se face de la {formatDateTime(reservation.start)} până la{' '}
+          {formatDateTime(reservation.checkInDeadline)}.
+        </Text>
+      )}
+      {reservation.status === 'CONFIRMED' && checkInWindow(reservation) === 'OPEN' && (
         <Button
           color="teal"
           variant="light"

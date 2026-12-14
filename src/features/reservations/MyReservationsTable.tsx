@@ -3,7 +3,21 @@ import { Link } from 'react-router';
 
 import type { ReservationSummary } from '../../api/types';
 import { formatTimeRange } from '../resources/formatters';
-import { CANCELLABLE_STATUSES, RESERVATION_STATUS_BADGES } from './reservationLabels';
+import {
+  CANCELLABLE_STATUSES,
+  RESERVATION_STATUS_BADGES,
+  checkInWindow,
+} from './reservationLabels';
+
+const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
+
+/** Rezervarea confirmată începe azi, mai târziu: rândul spune de la ce oră se face check-in. */
+function startsLaterToday(reservation: ReservationSummary): boolean {
+  const start = new Date(reservation.start);
+  return (
+    checkInWindow(reservation) === 'NOT_YET' && start.toDateString() === new Date().toDateString()
+  );
+}
 
 interface RowActionsProps {
   reservation: ReservationSummary;
@@ -48,7 +62,12 @@ function ReservationRow({
           >
             Detalii
           </Button>
-          {reservation.status === 'CONFIRMED' && (
+          {reservation.status === 'CONFIRMED' && startsLaterToday(reservation) && (
+            <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+              Check-in de la {TIME_FORMAT.format(new Date(reservation.start))}
+            </Text>
+          )}
+          {reservation.status === 'CONFIRMED' && checkInWindow(reservation) === 'OPEN' && (
             <Button
               size="xs"
               color="teal"
