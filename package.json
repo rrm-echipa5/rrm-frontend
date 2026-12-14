@@ -1,7 +1,7 @@
 {
   "name": "rrm-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Research Resource Manager - aplicația web (React, TypeScript, Mantine)",
   "type": "module",
   "engines": {
