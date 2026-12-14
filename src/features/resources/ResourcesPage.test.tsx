@@ -64,6 +64,12 @@ function mockApi(routes: Route[]): Mock<FetchFn> {
   return fetchMock;
 }
 
+/** Parametrii ultimei cereri `GET /api/resources`. */
+function lastListQuery(fetchMock: Mock<FetchFn>): URLSearchParams {
+  const calls = fetchMock.mock.calls.filter(([input]) => input.startsWith('/api/resources?'));
+  return new URLSearchParams(calls.at(-1)?.[0].split('?')[1]);
+}
+
 /** Corpul JSON trimis într-un apel `fetch` simulat. */
 function sentBody(call: Parameters<FetchFn> | undefined): unknown {
   const body = call?.[1]?.body;
@@ -238,6 +244,33 @@ describe('ResourcesPage', () => {
       expect(
         screen.queryByRole('button', { name: 'Salvează modificările' }),
       ).not.toBeInTheDocument();
+    });
+
+    it('administratorul de resurse pornește de la „Resursele mele” (administeredByMe)', async () => {
+      const user = userEvent.setup();
+      const fetchMock = mockApi([...CATALOG_ROUTES, asRole('RESOURCE_ADMIN')]);
+      renderWithProviders(<ResourcesPage />);
+
+      expect(await screen.findByRole('heading', { name: 'Resursele mele' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(lastListQuery(fetchMock).get('administeredByMe')).toBe('true');
+      });
+
+      await user.click(screen.getByText('Toate resursele'));
+
+      expect(await screen.findByRole('heading', { name: 'Resurse' })).toBeInTheDocument();
+      await waitFor(() => {
+        expect(lastListQuery(fetchMock).has('administeredByMe')).toBe(false);
+      });
+    });
+
+    it('administratorul de sistem pornește de la tot catalogul', async () => {
+      const fetchMock = mockApi([...CATALOG_ROUTES, asRole('SYSTEM_ADMIN')]);
+      renderWithProviders(<ResourcesPage />);
+
+      expect(await screen.findByText('Toate resursele')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Resurse' })).toBeInTheDocument();
+      expect(lastListQuery(fetchMock).has('administeredByMe')).toBe(false);
     });
 
     it('administratorul de sistem vede și butonul de ștergere', async () => {

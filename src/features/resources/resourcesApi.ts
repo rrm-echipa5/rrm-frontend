@@ -17,6 +17,8 @@ export interface ResourceListParams {
   statuses?: string[];
   /** Doar resursele care au toate aceste tag-uri (`tag`, repetat). */
   tags?: string[];
+  /** Doar resursele administrate de utilizatorul curent (`administeredByMe=true`). */
+  administeredByMe?: boolean;
 }
 
 /** `GET /api/resource-categories` */
@@ -38,6 +40,9 @@ export function listResources(params: ResourceListParams): Promise<ResourceSumma
   }
   for (const tag of params.tags ?? []) {
     query.append('tag', tag);
+  }
+  if (params.administeredByMe === true) {
+    query.set('administeredByMe', 'true');
   }
   return apiRequest<ResourceSummaryPage>(`/resources?${query.toString()}`);
 }

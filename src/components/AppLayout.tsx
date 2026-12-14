@@ -3,19 +3,32 @@ import { IconLogout } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 
+import type { Role } from '../api/types';
 import { logout } from '../features/auth/authApi';
 import { clearSession } from '../features/auth/session';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { canApprove, canReserve } from '../features/users/permissions';
-import { RESOURCE_MANAGER_ROLES, ROLE_LABELS } from '../features/users/roleLabels';
+import { RESOURCE_MANAGER_ROLES, ROLE_LABELS, TEAM_ROLES } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
 
-type LinkAudience = 'all' | 'reservations' | 'approvals' | 'resourceManagers' | 'systemAdmins';
+type LinkAudience =
+  'all' | 'reservations' | 'approvals' | 'teams' | 'resourceManagers' | 'systemAdmins';
+
+/** Cine vede legăturile fiecărui public, după rolul utilizatorului (`null` cât se încarcă). */
+const AUDIENCE_CHECKS: Record<LinkAudience, (role: Role | null) => boolean> = {
+  all: () => true,
+  reservations: canReserve,
+  approvals: canApprove,
+  teams: (role) => role !== null && TEAM_ROLES.includes(role),
+  resourceManagers: (role) => role !== null && RESOURCE_MANAGER_ROLES.includes(role),
+  systemAdmins: (role) => role === 'SYSTEM_ADMIN',
+};
 
 /** Legăturile din meniu și cui îi sunt afișate. */
 const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string }[] = [
   { to: '/', label: 'Acasă', audience: 'all', cy: 'nav-home' },
   { to: '/catalog', label: 'Catalog resurse', audience: 'all', cy: 'nav-catalog' },
+  { to: '/calendar', label: 'Calendar laborator', audience: 'all', cy: 'nav-lab-calendar' },
   {
     to: '/reservations',
     label: 'Rezervările mele',
@@ -23,6 +36,7 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
     cy: 'nav-reservations',
   },
   { to: '/approvals', label: 'Aprobări', audience: 'approvals', cy: 'nav-approvals' },
+  { to: '/teams', label: 'Echipe', audience: 'teams', cy: 'nav-teams' },
   { to: '/resources', label: 'Resurse', audience: 'resourceManagers', cy: 'nav-resources' },
   { to: '/admin/users', label: 'Utilizatori', audience: 'systemAdmins', cy: 'nav-users' },
   { to: '/admin/settings', label: 'Setări', audience: 'systemAdmins', cy: 'nav-settings' },
@@ -31,24 +45,16 @@ const NAV_LINKS: { to: string; label: string; audience: LinkAudience; cy: string
 /**
  * Cadrul comun al paginilor: antetul cu numele aplicației, meniul pe rol, utilizatorul curent și
  * butonul „Ieșire”. „Rezervările mele” apare doar pentru studenți și cercetători (administratorii
- * nu au rezervări proprii), „Resurse” doar pentru administratorii catalogului, iar „Utilizatori”
- * și „Setări” doar pentru administratorii de sistem.
+ * nu au rezervări proprii), „Echipe” pentru membrii echipelor și `SYSTEM_ADMIN`, „Resurse” doar
+ * pentru administratorii catalogului, iar „Utilizatori” și „Setări” doar pentru administratorii de
+ * sistem.
  */
 export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useCurrentUser().data;
   const role = user?.role ?? null;
-  const links = NAV_LINKS.filter(
-    (link) =>
-      link.audience === 'all' ||
-      (link.audience === 'reservations' && canReserve(role)) ||
-      (link.audience === 'approvals' && canApprove(role)) ||
-      (link.audience === 'resourceManagers' &&
-        role !== null &&
-        RESOURCE_MANAGER_ROLES.includes(role)) ||
-      (link.audience === 'systemAdmins' && role === 'SYSTEM_ADMIN'),
-  );
+  const links = NAV_LINKS.filter((link) => AUDIENCE_CHECKS[link.audience](role));
   const signOut = useMutation({
     mutationFn: logout,
     // Sesiunea se închide local oricum, chiar dacă serverul nu răspunde.

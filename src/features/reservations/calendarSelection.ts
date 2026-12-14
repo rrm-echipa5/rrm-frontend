@@ -24,6 +24,32 @@ export function weekRange(day: string): TimeRange {
   return { start: monday.format(), end: monday.add(7, 'day').format() };
 }
 
+/** Vizualizările calendarului resursei (KAN-225). */
+export type CalendarViewLevel = 'day' | 'week' | 'month';
+
+/** Ziua dată (00:00 - 00:00 a doua zi), în format ISO 8601. */
+export function dayRange(day: string): TimeRange {
+  const start = dayjs(day).startOf('day');
+  return { start: start.format(), end: start.add(1, 'day').format() };
+}
+
+/**
+ * Luna care conține ziua dată (de la 1, cel mult 31 de zile, limita `calendar.maxRangeDays`).
+ * Zilele din lunile vecine, afișate pe margini, rămân fără intervale.
+ */
+export function monthRange(day: string): TimeRange {
+  const start = dayjs(day).startOf('month');
+  return { start: start.format(), end: start.add(1, 'month').format() };
+}
+
+/** Intervalul cerut la API pentru vizualizarea și ziua date. */
+export function rangeFor(view: CalendarViewLevel, day: string): TimeRange {
+  if (view === 'day') {
+    return dayRange(day);
+  }
+  return view === 'month' ? monthRange(day) : weekRange(day);
+}
+
 /** Un moment din API în formatul calendarului. */
 export function toScheduleTime(value: string): string {
   return dayjs(value).format(SCHEDULE_FORMAT);
