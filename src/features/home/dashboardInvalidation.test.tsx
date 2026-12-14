@@ -56,8 +56,9 @@ describe('invalidarea dashboard-ului', () => {
   });
 
   it('după anularea unei rezervări', async () => {
-    // Ana Popescu (3) a cerut rezervarea 1042.
+    // Ana Popescu (3) a cerut rezervarea 1042 (12.11.2026, 10:00); o anulează cu o zi înainte.
     vi.stubEnv('VITE_MOCK_USER_ID', '3');
+    vi.stubEnv('VITE_MOCK_NOW', '2026-11-11T12:00:00+02:00');
     const { queryClient, wrapper } = clientWithDashboard();
     const { result } = renderHook(() => useCancelReservation(), { wrapper });
 

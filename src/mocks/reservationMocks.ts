@@ -221,6 +221,14 @@ export function cancelReservation(
       `Rezervarea are statusul ${found.value.status} și nu mai poate fi anulată.`,
     );
   }
+  // Ca în backend (KAN-249): după începutul intervalului, rezervarea nu se mai anulează.
+  if (new Date(found.value.start) <= now) {
+    return fail(
+      422,
+      'INTERVAL_IN_PAST',
+      'Intervalul rezervării a început deja, deci nu mai poate fi anulată.',
+    );
+  }
   // Ca în backend: motivul fără spații la capete, iar unul gol devine `null`.
   const trimmed = reason?.trim() ?? '';
   const cancelled: SeedReservation = {

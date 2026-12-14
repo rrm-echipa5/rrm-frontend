@@ -1,4 +1,4 @@
-import type { ApprovalStage, ReservationStatus } from '../../api/types';
+import type { ApprovalStage, ReservationStatus, ReservationSummary } from '../../api/types';
 
 /**
  * Textul și culoarea insignei pentru fiecare status, ca în prototip. Pentru solicitant, ambele etape
@@ -24,6 +24,17 @@ export const CANCELLABLE_STATUSES: readonly ReservationStatus[] = [
   'PENDING_ADMIN',
   'CONFIRMED',
 ];
+
+/**
+ * Dacă rezervarea se mai poate anula: are un status din care se anulează și intervalul ei nu a
+ * început încă. Serverul refuză anularea după început (KAN-249), deci butonul nu mai apare.
+ */
+export function canCancel(
+  reservation: Pick<ReservationSummary, 'status' | 'start'>,
+  now: Date = new Date(),
+): boolean {
+  return CANCELLABLE_STATUSES.includes(reservation.status) && now < new Date(reservation.start);
+}
 
 /** Filtrele listei, ca în prototip: toate, cele active și istoricul. */
 export type ReservationTab = 'all' | 'active' | 'history';

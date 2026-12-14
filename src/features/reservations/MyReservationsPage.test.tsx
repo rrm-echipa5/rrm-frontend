@@ -22,6 +22,10 @@ function rowOf(resourceName: string, interval: RegExp): HTMLElement {
 }
 
 describe('MyReservationsPage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     // Ana Popescu (studentă): rezervările 1040, 1041, 1042, 1044 și 1047 din datele de test.
     vi.stubEnv('VITE_MOCK_USER_ID', '3');
@@ -72,6 +76,10 @@ describe('MyReservationsPage', () => {
   });
 
   it('anulează o cerere cu motiv, iar rezervarea apare anulată', async () => {
+    // Cu o zi înainte de cererea 1042 (12.11.2026, 10:00), cât se mai poate anula.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-11T12:00:00+02:00'));
+    vi.stubEnv('VITE_MOCK_NOW', '2026-11-11T12:00:00+02:00');
     const user = userEvent.setup();
     renderWithProviders(<MyReservationsPage />);
 
@@ -89,6 +97,17 @@ describe('MyReservationsPage', () => {
       ).not.toBeInTheDocument();
     });
     expect(await screen.findByRole('radio', { name: 'Active (0)' })).toBeInTheDocument();
+  });
+
+  it('nu mai arată anularea după începutul rezervării (KAN-249)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-12T10:30:00+02:00'));
+    renderWithProviders(<MyReservationsPage />);
+
+    await screen.findByRole('button', { name: 'Detalii rezervarea 1042' });
+    expect(
+      screen.queryByRole('button', { name: 'Anulează rezervarea 1042' }),
+    ).not.toBeInTheDocument();
   });
 
   it('arată mesajul serverului pentru un rol fără rezervări proprii, după o singură cerere', async () => {

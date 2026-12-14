@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import type { ReservationSummary } from '../../api/types';
 import { formatTimeRange } from '../resources/formatters';
-import { CANCELLABLE_STATUSES, RESERVATION_STATUS_BADGES } from './reservationLabels';
+import { canCancel, RESERVATION_STATUS_BADGES } from './reservationLabels';
 
 interface RowActionsProps {
   reservation: ReservationSummary;
@@ -74,7 +74,7 @@ function ReservationRow({
               Check-out
             </Button>
           )}
-          {CANCELLABLE_STATUSES.includes(reservation.status) && (
+          {canCancel(reservation) && (
             <Button
               size="xs"
               color="red"
