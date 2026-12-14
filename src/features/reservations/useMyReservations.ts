@@ -10,6 +10,7 @@ import {
 
 import type { ApiError } from '../../api/client';
 import type { CheckInRequest, Reservation, ReservationSummaryPage } from '../../api/types';
+import { DASHBOARD_KEY } from '../home/dashboardApi';
 import { RESERVATION_TABS, type ReservationTab } from './reservationLabels';
 import {
   cancelReservation,
@@ -83,6 +84,7 @@ export function useCancelReservation(): UseMutationResult<
       Promise.all([
         queryClient.invalidateQueries({ queryKey: RESERVATIONS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }
@@ -100,6 +102,7 @@ export function useCheckInReservation(): UseMutationResult<
       Promise.all([
         queryClient.invalidateQueries({ queryKey: RESERVATIONS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }
@@ -113,6 +116,7 @@ export function useCheckOutReservation(): UseMutationResult<Reservation, ApiErro
       Promise.all([
         queryClient.invalidateQueries({ queryKey: RESERVATIONS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }

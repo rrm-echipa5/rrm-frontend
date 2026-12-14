@@ -7,8 +7,10 @@ import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
 import { dashboardHandlers } from './dashboardMocks';
+import { labCalendar } from './labCalendarMocks';
 import { catalogMoment } from './mockClock';
 import { notificationHandlers } from './notificationHandlers';
+import { reportHandlers } from './reportMocks';
 import { requestHandlers } from './requestHandlers';
 import { reservationHandlers } from './reservationHandlers';
 import { catalogPage, type CatalogQuery, myCertifications, resourceDetail } from './resourceMocks';
@@ -190,6 +192,21 @@ export const handlers = [
     return HttpResponse.json(result.calendar);
   }),
 
+  http.get('/api/calendar', ({ request }) => {
+    const url = new URL(request.url);
+    const category = Number(url.searchParams.get('categoryId'));
+    const result = labCalendar(
+      url.searchParams.get('location'),
+      url.searchParams.get('from'),
+      url.searchParams.get('to'),
+      category > 0 ? category : null,
+    );
+    if (!result.ok) {
+      return problem(400, 'VALIDATION_FAILED', result.detail);
+    }
+    return HttpResponse.json(result.calendar);
+  }),
+
   http.get('/api/resources/:resourceId/files/:fileId', ({ params }) =>
     problem(
       404,
@@ -211,4 +228,6 @@ export const handlers = [
   ...dashboardHandlers,
 
   ...approvalHandlers,
+
+  ...reportHandlers,
 ];

@@ -2,6 +2,7 @@ import { Alert, Center, Loader, Modal } from '@mantine/core';
 
 import { canEditResource } from '../users/permissions';
 import { useCurrentUser } from '../users/useCurrentUser';
+import { ResourceFilesSection } from './ResourceFilesSection';
 import { ResourceForm } from './ResourceForm';
 import { errorMessage } from './resourceFormSchema';
 import { useResourceDetail } from './useResources';
@@ -10,13 +11,19 @@ interface ResourceFormModalProps {
   opened: boolean;
   /** Id-ul resursei modificate; `null` la adăugare. */
   resourceId: number | null;
+  /** După adăugare: fereastra trece pe resursa nouă, ca să i se poată încărca fișierele. */
+  onCreated: (resourceId: number) => void;
   onClose: () => void;
 }
 
-/** Fereastra cu formularul fișei; la modificare încarcă întâi fișa din API. */
+/**
+ * Fereastra cu formularul fișei; la modificare încarcă întâi fișa din API și arată și manualele și
+ * pozele resursei.
+ */
 export function ResourceFormModal({
   opened,
   resourceId,
+  onCreated,
   onClose,
 }: ResourceFormModalProps): React.JSX.Element {
   const detail = useResourceDetail(opened ? resourceId : null);
@@ -25,7 +32,15 @@ export function ResourceFormModal({
 
   const renderBody = (): React.JSX.Element => {
     if (!isEdit) {
-      return <ResourceForm resource={null} onDone={onClose} />;
+      return (
+        <ResourceForm
+          resource={null}
+          onSaved={(saved) => {
+            onCreated(saved.id);
+          }}
+          onCancel={onClose}
+        />
+      );
     }
     if (detail.isError) {
       return <Alert color="red">{errorMessage(detail.error)}</Alert>;
@@ -45,7 +60,17 @@ export function ResourceFormModal({
         </Alert>
       );
     }
-    return <ResourceForm key={detail.data.updatedAt} resource={detail.data} onDone={onClose} />;
+    return (
+      <>
+        <ResourceForm
+          key={detail.data.updatedAt}
+          resource={detail.data}
+          onSaved={onClose}
+          onCancel={onClose}
+        />
+        <ResourceFilesSection resource={detail.data} />
+      </>
+    );
   };
 
   return (

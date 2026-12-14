@@ -161,6 +161,10 @@ describe('UsersPage', () => {
 
     await user.click(within(await row('Ana Popescu')).getByLabelText('Dezactivează Ana Popescu'));
     const dialog = await screen.findByRole('dialog', { name: 'Dezactivezi contul?' });
+    // Textul e neutru, corect pentru orice utilizator (KAN-240).
+    expect(
+      within(dialog).getByText(/sesiunile deschise ale contului se închid/),
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Dezactivează' }));
 
     await waitFor(async () => {
