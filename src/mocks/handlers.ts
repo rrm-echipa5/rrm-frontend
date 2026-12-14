@@ -7,6 +7,7 @@ import { authHandlers } from './authMocks';
 import { availableResources } from './availabilityMocks';
 import { resourceCalendar } from './calendarMocks';
 import { dashboardHandlers } from './dashboardMocks';
+import { labCalendar } from './labCalendarMocks';
 import { catalogMoment } from './mockClock';
 import { notificationHandlers } from './notificationHandlers';
 import { requestHandlers } from './requestHandlers';
@@ -186,6 +187,21 @@ export const handlers = [
     if (!result.ok) {
       const code = result.status === 404 ? 'NOT_FOUND' : 'VALIDATION_FAILED';
       return problem(result.status, code, result.detail);
+    }
+    return HttpResponse.json(result.calendar);
+  }),
+
+  http.get('/api/calendar', ({ request }) => {
+    const url = new URL(request.url);
+    const category = Number(url.searchParams.get('categoryId'));
+    const result = labCalendar(
+      url.searchParams.get('location'),
+      url.searchParams.get('from'),
+      url.searchParams.get('to'),
+      category > 0 ? category : null,
+    );
+    if (!result.ok) {
+      return problem(400, 'VALIDATION_FAILED', result.detail);
     }
     return HttpResponse.json(result.calendar);
   }),
