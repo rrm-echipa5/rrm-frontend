@@ -1,5 +1,12 @@
 import { clearSession, getSession, saveSession } from '../features/auth/session';
-import type { AlternativeSlot, AuthTokens, FieldError, HealthStatus, Problem } from './types';
+import type {
+  AlternativeSlot,
+  AuthTokens,
+  FieldError,
+  HealthStatus,
+  MaintenanceBlock,
+  Problem,
+} from './types';
 
 /** Prefixul API-ului; în dezvoltare, Vite trimite `/api` către backend-ul local. */
 export const API_BASE_URL = '/api';
@@ -11,6 +18,8 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldError[];
   /** Sloturile libere propuse la `409 SLOT_UNAVAILABLE`; goală pentru celelalte erori. */
   readonly alternativeSlots: AlternativeSlot[];
+  /** Mentenanța cu care se suprapune intervalul, la `409 MAINTENANCE_OVERLAP`. */
+  readonly existingMaintenance: MaintenanceBlock | null;
 
   constructor(problem: Problem) {
     super(problem.detail ?? problem.title);
@@ -19,6 +28,7 @@ export class ApiError extends Error {
     this.code = problem.code;
     this.fieldErrors = problem.errors ?? [];
     this.alternativeSlots = problem.alternativeSlots ?? [];
+    this.existingMaintenance = problem.existingMaintenance ?? null;
   }
 }
 

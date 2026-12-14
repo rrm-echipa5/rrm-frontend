@@ -133,6 +133,13 @@ export const router = createBrowserRouter([
                     .ManagedResourcePage,
                 }),
               },
+              {
+                path: 'resources/:resourceId/maintenance',
+                lazy: async () => ({
+                  Component: (await import('./features/maintenance/MaintenancePage'))
+                    .MaintenancePage,
+                }),
+              },
             ],
           },
           {
