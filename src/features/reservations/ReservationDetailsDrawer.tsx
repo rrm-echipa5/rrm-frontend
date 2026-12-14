@@ -20,8 +20,8 @@ import { errorMessage } from '../resources/resourceFormSchema';
 import { ReservationHistory } from './ReservationHistory';
 import {
   CANCELLABLE_STATUSES,
-  RESERVATION_STATUS_BADGES,
   checkInWindow,
+  RESERVATION_STATUS_BADGES,
 } from './reservationLabels';
 import { useReservation } from './useMyReservations';
 
@@ -36,6 +36,41 @@ interface ReservationDetailsDrawerProps {
 
 function hoursLabel(hours: number): string {
   return `${hours.toLocaleString('ro-RO', { maximumFractionDigits: 2 })} h`;
+}
+
+interface CheckInSectionProps {
+  reservation: Reservation;
+  onCheckIn: (reservation: ReservationSummary) => void;
+}
+
+/** Check-in-ul rezervării confirmate: butonul în intervalul permis, înainte doar intervalul. */
+function CheckInSection({ reservation, onCheckIn }: CheckInSectionProps): React.JSX.Element | null {
+  if (reservation.status !== 'CONFIRMED') {
+    return null;
+  }
+  const state = checkInWindow(reservation);
+  if (state === 'NOT_YET') {
+    return (
+      <Text size="sm" c="dimmed">
+        Check-in-ul se face de la {formatDateTime(reservation.start)} până la{' '}
+        {formatDateTime(reservation.checkInDeadline)}.
+      </Text>
+    );
+  }
+  if (state === 'CLOSED') {
+    return null;
+  }
+  return (
+    <Button
+      color="teal"
+      variant="light"
+      onClick={() => {
+        onCheckIn(reservation);
+      }}
+    >
+      Check-in
+    </Button>
+  );
 }
 
 function ReservationDetails({
@@ -80,23 +115,7 @@ function ReservationDetails({
       </div>
       <Title order={5}>Istoricul cererii</Title>
       <ReservationHistory reservation={reservation} />
-      {reservation.status === 'CONFIRMED' && checkInWindow(reservation) === 'NOT_YET' && (
-        <Text size="sm" c="dimmed">
-          Check-in-ul se face de la {formatDateTime(reservation.start)} până la{' '}
-          {formatDateTime(reservation.checkInDeadline)}.
-        </Text>
-      )}
-      {reservation.status === 'CONFIRMED' && checkInWindow(reservation) === 'OPEN' && (
-        <Button
-          color="teal"
-          variant="light"
-          onClick={() => {
-            onCheckIn(reservation);
-          }}
-        >
-          Check-in
-        </Button>
-      )}
+      <CheckInSection reservation={reservation} onCheckIn={onCheckIn} />
       {reservation.status === 'IN_PROGRESS' && (
         <Button
           color="blue"
