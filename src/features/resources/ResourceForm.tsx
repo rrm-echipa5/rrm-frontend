@@ -16,17 +16,23 @@ import { useResourceCategories } from './useResources';
 interface ResourceFormProps {
   /** Resursa modificată; `null` la adăugare. */
   resource: ResourceDetail | null;
-  onDone: () => void;
+  /** După salvare, cu fișa primită de la server. */
+  onSaved: (saved: ResourceDetail) => void;
+  onCancel: () => void;
 }
 
 /** Formularul fișei resursei, folosit la adăugare și la modificare. */
-export function ResourceForm({ resource, onDone }: ResourceFormProps): React.JSX.Element {
+export function ResourceForm({
+  resource,
+  onSaved,
+  onCancel,
+}: ResourceFormProps): React.JSX.Element {
   const categories = useResourceCategories();
   const form = useForm<ResourceFormValues>({
     resolver: zodResolver(resourceFormSchema),
     defaultValues: resource ? toFormValues(resource) : EMPTY_FORM,
   });
-  const { onSubmit, isSaving } = useResourceFormSubmit(form, resource, onDone);
+  const { onSubmit, isSaving } = useResourceFormSubmit(form, resource, onSaved);
   const rootError = form.formState.errors.root?.message;
 
   return (
@@ -35,7 +41,7 @@ export function ResourceForm({ resource, onDone }: ResourceFormProps): React.JSX
         {rootError && <Alert color="red">{rootError}</Alert>}
         <ResourceFormFields form={form} categories={categories.data ?? []} />
         <Group justify="flex-end" mt="sm">
-          <Button variant="default" onClick={onDone}>
+          <Button variant="default" onClick={onCancel}>
             Renunță
           </Button>
           <Button type="submit" loading={isSaving}>
