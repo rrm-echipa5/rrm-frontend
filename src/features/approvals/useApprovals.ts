@@ -9,6 +9,7 @@ import {
 
 import type { ApiError } from '../../api/client';
 import type { ApprovalRequest, ApprovalRequestPage, Reservation } from '../../api/types';
+import { DASHBOARD_KEY } from '../home/dashboardApi';
 import {
   type ApprovalRequestsParams,
   approveReservation,
@@ -55,6 +56,7 @@ export function useApproveReservation(): UseMutationResult<
         queryClient.invalidateQueries({ queryKey: APPROVALS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['reservations'] }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }
@@ -73,6 +75,7 @@ export function useRejectReservation(): UseMutationResult<
         queryClient.invalidateQueries({ queryKey: APPROVALS_KEY }),
         queryClient.invalidateQueries({ queryKey: ['reservations'] }),
         queryClient.invalidateQueries({ queryKey: ['resources', 'calendar'] }),
+        queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY }),
       ]),
   });
 }
