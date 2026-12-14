@@ -107,4 +107,46 @@ describe('MyReservationsPage', () => {
     // Numerele din filtre nu se mai cer după ce lista a dat 403.
     expect(requests.filter((url) => url.includes('/api/users/me/reservations'))).toHaveLength(1);
   });
+
+  it('efectuează check-in WEB și apoi check-out pentru o rezervare confirmată', async () => {
+    // Andrei Rusu (2): rezervarea 1046 este CONFIRMED pe Microscop electronic SEM.
+    vi.stubEnv('VITE_MOCK_USER_ID', '2');
+    const user = userEvent.setup();
+    renderWithProviders(<MyReservationsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Check-in rezervarea 1046' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Check-in rezervare' });
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmă check-in' }));
+
+    expect(
+      await screen.findByText('Check-in înregistrat pentru „Microscop electronic SEM”.'),
+    ).toBeInTheDocument();
+    const checkOutBtn = await screen.findByRole('button', { name: 'Check-out rezervarea 1046' });
+    await user.click(checkOutBtn);
+
+    expect(
+      await screen.findByText('Check-out înregistrat pentru „Microscop electronic SEM”.'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Check-out rezervarea 1046' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('afișează eroarea serverului la cod QR greșit pentru check-in', async () => {
+    vi.stubEnv('VITE_MOCK_USER_ID', '2');
+    const user = userEvent.setup();
+    renderWithProviders(<MyReservationsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Check-in rezervarea 1046' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Check-in rezervare' });
+    await user.click(within(dialog).getByText('Cod QR resursă'));
+    await user.type(within(dialog).getByLabelText(/Codul QR/), 'COD-GRESIT');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmă check-in' }));
+
+    expect(
+      await within(dialog).findByText('Codul QR nu corespunde resursei rezervate.'),
+    ).toBeInTheDocument();
+  });
 });
