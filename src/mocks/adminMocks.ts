@@ -36,6 +36,7 @@ const SETTING_DEFAULTS: Record<SettingKey, number | number[]> = {
   'auth.accessTokenMinutes': 15,
   'calendar.maxRangeDays': 31,
   'notifications.emailRetryMinutes': [5, 15, 60],
+  'reservations.maxAdvanceDays': 365,
 };
 
 const ROLES: Role[] = ['STUDENT', 'RESEARCHER', 'RESOURCE_ADMIN', 'SYSTEM_ADMIN'];

@@ -25,7 +25,8 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByLabelText(/Remindere înainte de rezervare/)).toHaveValue('24, 1');
     expect(screen.getByLabelText(/Intervalul maxim al calendarului/)).toHaveValue('31');
-    expect(screen.getAllByText('zile')).toHaveLength(2);
+    expect(screen.getByLabelText(/Rezervări în avans/)).toHaveValue('365');
+    expect(screen.getAllByText('zile')).toHaveLength(3);
     expect(screen.getAllByText('minute')).toHaveLength(2);
     expect(screen.getByText('ore')).toBeInTheDocument();
   });

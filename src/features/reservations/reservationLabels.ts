@@ -36,6 +36,26 @@ export function canCancel(
   return CANCELLABLE_STATUSES.includes(reservation.status) && now < new Date(reservation.start);
 }
 
+/** Momentul check-in-ului unei rezervări confirmate: încă nu, acum sau a trecut termenul. */
+export type CheckInWindow = 'NOT_YET' | 'OPEN' | 'CLOSED';
+
+/**
+ * Check-in-ul se face de la începutul rezervării până la termenul din regulile resursei, ca pe
+ * server (KAN-253). Butonul apare doar în acest interval, ca să nu ducă la o eroare sigură.
+ * Lista „Rezervările mele” nu primește termenul: acolo intervalul se închide la sfârșitul
+ * rezervării (după termen, jobul serverului o anulează oricum, ca neprezentare).
+ */
+export function checkInWindow(
+  reservation: Pick<ReservationSummary, 'start' | 'end'> & { checkInDeadline?: string },
+  now: Date = new Date(),
+): CheckInWindow {
+  if (now < new Date(reservation.start)) {
+    return 'NOT_YET';
+  }
+  const closes = new Date(reservation.checkInDeadline ?? reservation.end);
+  return now <= closes ? 'OPEN' : 'CLOSED';
+}
+
 /** Filtrele listei, ca în prototip: toate, cele active și istoricul. */
 export type ReservationTab = 'all' | 'active' | 'history';
 

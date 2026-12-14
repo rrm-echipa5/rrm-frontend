@@ -13,6 +13,22 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', {
   minute: '2-digit',
 });
 
+const DATE_TIME_YEAR_FORMAT = new Intl.DateTimeFormat('ro-RO', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/**
+ * Dacă data e în anul curent. Anul se scrie doar pentru celelalte date, ca o rezervare din
+ * ianuarie anul viitor să nu pară una din ianuarie trecut (KAN-252).
+ */
+export function isCurrentYear(date: Date): boolean {
+  return date.getFullYear() === new Date().getFullYear();
+}
+
 /** O durată în minute, ca în prototip: „30 min”, „4 h”, „1 h 30 min”. */
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -30,15 +46,26 @@ export function formatDate(value: string): string {
   return DATE_FORMAT.format(date);
 }
 
-/** Un moment ISO 8601, de forma „20 noiembrie, 08:00”. */
+/** Un moment ISO 8601, de forma „20 noiembrie, 08:00” (în alt an: „20 noiembrie 2027, 08:00”). */
 export function formatDateTime(value: string): string {
-  return DATE_TIME_FORMAT.format(new Date(value));
+  const date = new Date(value);
+  const format = isCurrentYear(date) ? DATE_TIME_FORMAT : DATE_TIME_YEAR_FORMAT;
+  return format.format(date).replace(' la ', ', ');
 }
 
 const WEEKDAY_TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const WEEKDAY_TIME_YEAR_FORMAT = new Intl.DateTimeFormat('ro-RO', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 });
@@ -51,9 +78,14 @@ const SHORT_DATE_FORMAT = new Intl.DateTimeFormat('ro-RO', {
 
 const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
 
-/** Un moment cu ziua săptămânii, de forma „joi, 12 noiembrie, 14:00”. */
+/**
+ * Un moment cu ziua săptămânii, de forma „joi, 12 noiembrie, 14:00”; în alt an decât cel
+ * curent, cu anul: „luni, 11 ianuarie 2027, 10:00”.
+ */
 export function formatWeekdayTime(value: string): string {
-  return WEEKDAY_TIME_FORMAT.format(new Date(value)).replace(' la ', ', ');
+  const date = new Date(value);
+  const format = isCurrentYear(date) ? WEEKDAY_TIME_FORMAT : WEEKDAY_TIME_YEAR_FORMAT;
+  return format.format(date).replace(' la ', ', ');
 }
 
 /**

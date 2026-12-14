@@ -128,7 +128,9 @@ describe('MyReservationsPage', () => {
   });
 
   it('efectuează check-in WEB și apoi check-out pentru o rezervare confirmată', async () => {
-    // Andrei Rusu (2): rezervarea 1046 este CONFIRMED pe Microscop electronic SEM.
+    // Andrei Rusu (2): rezervarea 1046 este CONFIRMED pe Microscop electronic SEM, 13.11, 09:00.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-13T09:05:00+02:00'));
     vi.stubEnv('VITE_MOCK_USER_ID', '2');
     const user = userEvent.setup();
     renderWithProviders(<MyReservationsPage />);
@@ -153,7 +155,34 @@ describe('MyReservationsPage', () => {
     });
   });
 
+  it('arată check-in-ul doar de la începutul rezervării (KAN-253)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-13T07:30:00+02:00'));
+    vi.stubEnv('VITE_MOCK_USER_ID', '2');
+    renderWithProviders(<MyReservationsPage />);
+
+    expect(await screen.findByText('Check-in de la 09:00')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Check-in rezervarea 1046' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('ascunde check-in-ul după sfârșitul rezervării (KAN-253)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-13T11:30:00+02:00'));
+    vi.stubEnv('VITE_MOCK_USER_ID', '2');
+    renderWithProviders(<MyReservationsPage />);
+
+    await screen.findByRole('button', { name: 'Detalii rezervarea 1046' });
+    expect(
+      screen.queryByRole('button', { name: 'Check-in rezervarea 1046' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Check-in de la/)).not.toBeInTheDocument();
+  });
+
   it('afișează eroarea serverului la cod QR greșit pentru check-in', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-13T09:05:00+02:00'));
     vi.stubEnv('VITE_MOCK_USER_ID', '2');
     const user = userEvent.setup();
     renderWithProviders(<MyReservationsPage />);
