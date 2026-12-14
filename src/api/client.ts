@@ -1,5 +1,12 @@
 import { clearSession, getSession, saveSession } from '../features/auth/session';
-import type { AlternativeSlot, AuthTokens, FieldError, HealthStatus, Problem } from './types';
+import type {
+  AlternativeSlot,
+  AuthTokens,
+  FieldError,
+  HealthStatus,
+  MaintenanceBlock,
+  Problem,
+} from './types';
 
 /** Prefixul API-ului; în dezvoltare, Vite trimite `/api` către backend-ul local. */
 export const API_BASE_URL = '/api';
@@ -11,6 +18,8 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldError[];
   /** Sloturile libere propuse la `409 SLOT_UNAVAILABLE`; goală pentru celelalte erori. */
   readonly alternativeSlots: AlternativeSlot[];
+  /** Mentenanța cu care se suprapune intervalul, la `409 MAINTENANCE_OVERLAP`. */
+  readonly existingMaintenance: MaintenanceBlock | null;
 
   constructor(problem: Problem) {
     super(problem.detail ?? problem.title);
@@ -19,6 +28,7 @@ export class ApiError extends Error {
     this.code = problem.code;
     this.fieldErrors = problem.errors ?? [];
     this.alternativeSlots = problem.alternativeSlots ?? [];
+    this.existingMaintenance = problem.existingMaintenance ?? null;
   }
 }
 
@@ -152,6 +162,34 @@ export async function apiDownload(url: string): Promise<Blob> {
     throw await toApiError(response);
   }
   return response.blob();
+}
+
+/** Un fișier descărcat din API, cu numele dat de server. */
+export interface DownloadedFile {
+  blob: Blob;
+  filename: string;
+}
+
+/** Numele din `Content-Disposition: attachment; filename="..."`, dacă serverul l-a trimis. */
+export function filenameFromDisposition(header: string | null): string | null {
+  const match = header === null ? null : /filename="?([^";]+)"?/i.exec(header);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Descarcă un fișier (de exemplu exportul unui raport) cu token-ul sesiunii. Un link simplu nu ar
+ * trimite antetul `Authorization`, de aceea fișierul vine prin `fetch`, cu aceeași reînnoire a
+ * token-ului ca `apiRequest`.
+ *
+ * @throws ApiError dacă serverul răspunde cu o eroare sau nu poate fi contactat.
+ */
+export async function apiDownloadFile(path: string, fallbackName: string): Promise<DownloadedFile> {
+  const response = await sendWithSession(path, {});
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const filename = filenameFromDisposition(response.headers.get('Content-Disposition'));
+  return { blob: await response.blob(), filename: filename ?? fallbackName };
 }
 
 /** `GET /api/health`: starea serverului și a bazei de date. */

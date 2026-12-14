@@ -84,6 +84,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'reports',
+            lazy: async () => ({
+              Component: (await import('./features/reports/ReportsPage')).ReportsPage,
+            }),
+          },
+          {
             element: <RequireRole roles={APPROVER_ROLES} />,
             children: [
               {
@@ -99,6 +105,12 @@ export const router = createBrowserRouter([
                 }),
               },
             ],
+          },
+          {
+            path: 'profile',
+            lazy: async () => ({
+              Component: (await import('./features/users/ProfilePage')).ProfilePage,
+            }),
           },
           {
             element: <RequireRole roles={TEAM_ROLES} />,
@@ -124,6 +136,20 @@ export const router = createBrowserRouter([
                 path: 'resources',
                 lazy: async () => ({
                   Component: (await import('./features/resources/ResourcesPage')).ResourcesPage,
+                }),
+              },
+              {
+                path: 'resources/:resourceId',
+                lazy: async () => ({
+                  Component: (await import('./features/resourceAdmin/ManagedResourcePage'))
+                    .ManagedResourcePage,
+                }),
+              },
+              {
+                path: 'resources/:resourceId/maintenance',
+                lazy: async () => ({
+                  Component: (await import('./features/maintenance/MaintenancePage'))
+                    .MaintenancePage,
                 }),
               },
             ],

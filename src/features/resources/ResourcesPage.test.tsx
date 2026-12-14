@@ -246,6 +246,16 @@ describe('ResourcesPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('numele resursei duce administratorul la regulile și certificările ei', async () => {
+      mockApi([...CATALOG_ROUTES, asRole('SYSTEM_ADMIN')]);
+      renderWithProviders(<ResourcesPage />);
+
+      expect(await screen.findByRole('link', { name: 'Microscop electronic SEM' })).toHaveAttribute(
+        'href',
+        '/resources/7',
+      );
+    });
+
     it('administratorul de resurse pornește de la „Resursele mele” (administeredByMe)', async () => {
       const user = userEvent.setup();
       const fetchMock = mockApi([...CATALOG_ROUTES, asRole('RESOURCE_ADMIN')]);

@@ -58,6 +58,29 @@ export function canApprove(role: Role | null): boolean {
   return role === 'RESEARCHER' || role === 'RESOURCE_ADMIN';
 }
 
+/** Dacă utilizatorul coordonează cel puțin o echipă (coordonatorul e un `RESEARCHER` din echipă). */
+export function isTeamCoordinator(user: CurrentUser | undefined): boolean {
+  return user?.role === 'RESEARCHER' && user.teams.some((team) => team.coordinator?.id === user.id);
+}
+
+/**
+ * Pagina „Rapoarte” (`GET /reports/resource-usage`): administratorul de sistem, administratorii de
+ * resurse (doar resursele lor) și coordonatorii de echipă (doar rezervările echipelor lor).
+ */
+export function canViewReports(user: CurrentUser | undefined): boolean {
+  return (
+    user?.role === 'SYSTEM_ADMIN' || user?.role === 'RESOURCE_ADMIN' || isTeamCoordinator(user)
+  );
+}
+
+/**
+ * Raportul orelor pe proiecte (`GET /reports/project-hours`): doar administratorul de sistem și
+ * coordonatorii de echipă; pentru administratorii de resurse serverul răspunde cu 403.
+ */
+export function canViewProjectHours(user: CurrentUser | undefined): boolean {
+  return user?.role === 'SYSTEM_ADMIN' || isTeamCoordinator(user);
+}
+
 /**
  * Dacă rolul vede lista echipelor (`GET /teams`): cercetătorii (echipele lor) și `SYSTEM_ADMIN`
  * (toate). Studenții își văd echipele din profil (`GET /users/me`).
