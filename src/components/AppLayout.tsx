@@ -10,6 +10,7 @@ import { NotificationBell } from '../features/notifications/NotificationBell';
 import { canApprove, canReserve, canViewReports } from '../features/users/permissions';
 import { RESOURCE_MANAGER_ROLES, ROLE_LABELS, TEAM_ROLES } from '../features/users/roleLabels';
 import { useCurrentUser } from '../features/users/useCurrentUser';
+import { useScrollToTopOnNavigate } from './useScrollToTopOnNavigate';
 
 type LinkAudience =
   'all' | 'reservations' | 'approvals' | 'teams' | 'reports' | 'resourceManagers' | 'systemAdmins';
@@ -55,6 +56,7 @@ export function AppLayout(): React.JSX.Element {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useCurrentUser().data;
+  useScrollToTopOnNavigate();
   const links = NAV_LINKS.filter((link) => AUDIENCE_RULES[link.audience](user));
   const signOut = useMutation({
     mutationFn: logout,

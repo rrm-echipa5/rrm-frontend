@@ -14,6 +14,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { IconCalendarEvent, IconCalendarPlus } from '@tabler/icons-react';
+import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
 import type { ResourceDetail } from '../../api/types';
@@ -75,6 +76,15 @@ function ResourceDetailView({ resource, catalogLink }: ResourceDetailViewProps):
   const status = STATUS_BADGES[resource.status];
   const requiredLevel = resource.usageRule.requiredCertificationLevel ?? null;
   const lab = labOf(resource.location);
+  const { hash } = useLocation();
+
+  // Linkurile `/catalog/:id#calendar` din aplicație: browserul derulează singur la ancoră doar la
+  // încărcarea paginii, nu și la navigarea din aplicație, când fișa abia s-a încărcat (KAN-236).
+  useEffect(() => {
+    if (hash === '#calendar') {
+      document.getElementById('calendar')?.scrollIntoView({ block: 'start' });
+    }
+  }, [hash]);
 
   return (
     <Stack gap="md" py="md">

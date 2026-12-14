@@ -9,12 +9,12 @@ import { ResourceDetailPage } from './ResourceDetailPage';
 
 startMockServer();
 
-function renderDetail(resourceId: number | string): void {
+function renderDetail(resourceId: number | string, hash = ''): void {
   renderWithProviders(
     <Routes>
       <Route path="/catalog/:resourceId" element={<ResourceDetailPage />} />
     </Routes>,
-    { route: `/catalog/${String(resourceId)}` },
+    { route: `/catalog/${String(resourceId)}${hash}` },
   );
 }
 
@@ -131,6 +131,19 @@ describe('ResourceDetailPage', () => {
       expect(screen.queryByRole('button', { name: 'Solicită rezervare' })).not.toBeInTheDocument();
     });
     expect(screen.getByRole('link', { name: 'Vezi calendarul' })).toBeInTheDocument();
+  });
+
+  it('derulează la calendar când adresa are #calendar, după ce fișa s-a încărcat', async () => {
+    const scrolled: Element[] = [];
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      scrolled.push(this);
+    });
+    renderDetail(7, '#calendar');
+
+    await screen.findByRole('heading', { name: 'Calendar disponibilitate' });
+    expect(scrolled.map((element) => element.id)).toContain('calendar');
   });
 
   it('afișează eroarea din API pentru o resursă care nu există', async () => {
