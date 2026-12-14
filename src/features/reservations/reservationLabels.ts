@@ -25,6 +25,17 @@ export const CANCELLABLE_STATUSES: readonly ReservationStatus[] = [
   'CONFIRMED',
 ];
 
+/**
+ * Dacă rezervarea se mai poate anula: are un status din care se anulează și intervalul ei nu a
+ * început încă. Serverul refuză anularea după început (KAN-249), deci butonul nu mai apare.
+ */
+export function canCancel(
+  reservation: Pick<ReservationSummary, 'status' | 'start'>,
+  now: Date = new Date(),
+): boolean {
+  return CANCELLABLE_STATUSES.includes(reservation.status) && now < new Date(reservation.start);
+}
+
 /** Momentul check-in-ului unei rezervări confirmate: încă nu, acum sau a trecut termenul. */
 export type CheckInWindow = 'NOT_YET' | 'OPEN' | 'CLOSED';
 

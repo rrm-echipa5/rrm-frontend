@@ -18,11 +18,7 @@ import { formatDateTime, formatTimeRange } from '../resources/formatters';
 import { InfoRow } from '../resources/InfoRow';
 import { errorMessage } from '../resources/resourceFormSchema';
 import { ReservationHistory } from './ReservationHistory';
-import {
-  CANCELLABLE_STATUSES,
-  checkInWindow,
-  RESERVATION_STATUS_BADGES,
-} from './reservationLabels';
+import { canCancel, checkInWindow, RESERVATION_STATUS_BADGES } from './reservationLabels';
 import { useReservation } from './useMyReservations';
 
 interface ReservationDetailsDrawerProps {
@@ -127,7 +123,7 @@ function ReservationDetails({
           Check-out
         </Button>
       )}
-      {CANCELLABLE_STATUSES.includes(reservation.status) && (
+      {canCancel(reservation) && (
         <Button
           color="red"
           variant="light"

@@ -62,6 +62,8 @@ describe('handlerele mock pentru rezervările mele', () => {
 describe('handlerele mock pentru detaliile și anularea unei rezervări', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_MOCK_USER_ID', '3');
+    // Înainte de cererea 1042 (12.11.2026, 10:00), ca să se poată anula.
+    vi.stubEnv('VITE_MOCK_NOW', '2026-11-11T12:00:00+02:00');
   });
 
   it('arată detaliile cu istoricul aprobărilor', async () => {
@@ -101,6 +103,13 @@ describe('handlerele mock pentru detaliile și anularea unei rezervări', () => 
     const [status, body] = await cancel(1042);
     expect(status).toBe(200);
     expect(body.cancellation?.reason).toBeNull();
+  });
+
+  it('refuză anularea după începutul intervalului (422 INTERVAL_IN_PAST, KAN-249)', async () => {
+    vi.stubEnv('VITE_MOCK_NOW', '2026-11-12T10:30:00+02:00');
+    const [status, body] = await cancel<Problem>(1042);
+    expect(status).toBe(422);
+    expect(body.code).toBe('INTERVAL_IN_PAST');
   });
 
   it('refuză anularea unei rezervări finalizate (409 INVALID_STATE)', async () => {

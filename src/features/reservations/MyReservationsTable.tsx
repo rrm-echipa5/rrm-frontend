@@ -3,11 +3,7 @@ import { Link } from 'react-router';
 
 import type { ReservationSummary } from '../../api/types';
 import { formatTimeRange } from '../resources/formatters';
-import {
-  CANCELLABLE_STATUSES,
-  checkInWindow,
-  RESERVATION_STATUS_BADGES,
-} from './reservationLabels';
+import { canCancel, checkInWindow, RESERVATION_STATUS_BADGES } from './reservationLabels';
 
 const TIME_FORMAT = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' });
 
@@ -111,7 +107,7 @@ function ReservationRow({
               Check-out
             </Button>
           )}
-          {CANCELLABLE_STATUSES.includes(reservation.status) && (
+          {canCancel(reservation) && (
             <Button
               size="xs"
               color="red"
