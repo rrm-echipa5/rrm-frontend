@@ -101,6 +101,12 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: 'profile',
+            lazy: async () => ({
+              Component: (await import('./features/users/ProfilePage')).ProfilePage,
+            }),
+          },
+          {
             element: <RequireRole roles={TEAM_ROLES} />,
             children: [
               {
@@ -124,6 +130,20 @@ export const router = createBrowserRouter([
                 path: 'resources',
                 lazy: async () => ({
                   Component: (await import('./features/resources/ResourcesPage')).ResourcesPage,
+                }),
+              },
+              {
+                path: 'resources/:resourceId',
+                lazy: async () => ({
+                  Component: (await import('./features/resourceAdmin/ManagedResourcePage'))
+                    .ManagedResourcePage,
+                }),
+              },
+              {
+                path: 'resources/:resourceId/maintenance',
+                lazy: async () => ({
+                  Component: (await import('./features/maintenance/MaintenancePage'))
+                    .MaintenancePage,
                 }),
               },
             ],
