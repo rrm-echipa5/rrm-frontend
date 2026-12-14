@@ -43,7 +43,8 @@ export type SettingKey =
   | 'auth.trustedDeviceDays'
   | 'auth.accessTokenMinutes'
   | 'calendar.maxRangeDays'
-  | 'notifications.emailRetryMinutes';
+  | 'notifications.emailRetryMinutes'
+  | 'reservations.maxAdvanceDays';
 
 /** O setare globală (`AppSetting`): un număr întreg pozitiv sau o listă de astfel de numere. */
 export interface AppSetting {

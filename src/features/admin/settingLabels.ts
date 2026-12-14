@@ -34,6 +34,11 @@ export const SETTING_LABELS: Record<SettingKey, SettingLabel> = {
     description: 'După câte minute se retrimite un e-mail care nu a plecat, pe rând.',
     unit: 'minute',
   },
+  'reservations.maxAdvanceDays': {
+    label: 'Rezervări în avans',
+    description: 'Cu câte zile înainte se poate cere cel mult o rezervare.',
+    unit: 'zile',
+  },
 };
 
 /** Textul unei valori-listă, de exemplu `24, 1`. */
